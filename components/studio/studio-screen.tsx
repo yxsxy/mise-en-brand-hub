@@ -15,6 +15,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { Icon } from "../icons";
 import { PageHeader } from "../page-header";
 import { Post } from "./post";
+import { TemplatesScreen } from "../templates/templates-screen";
 import { runChecks, scoreOf, type Check } from "@/lib/studio/checks";
 import { BACKGROUNDS, LAYOUT_LABEL, type Background, type Format, type Slots, type StudioContext } from "@/lib/studio/spec";
 
@@ -243,6 +244,8 @@ export function StudioScreen() {
       </section>
     );
   }
+
+  if (ctx?.mode === "website") return <TemplatesScreen />;
 
   const panel = slots ? (
     <PostPanel

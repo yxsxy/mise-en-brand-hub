@@ -1,6 +1,7 @@
 // Feature: sidebar data (GET /api/sidebar). The next setup step, the open decisions,
 // and the recent posts (posts come in step 3).
-import { latestBrand, latestItems } from "@/lib/db/brand";
+import { latestItems } from "@/lib/db/brand";
+import { currentBrand } from "@/lib/current-brand";
 import { recentPosts } from "@/lib/db/posts";
 import { fail, json } from "@/lib/api/respond";
 
@@ -10,7 +11,7 @@ export const maxDuration = 60;
 
 export async function GET() {
   try {
-    const brand = await latestBrand();
+    const brand = await currentBrand();
     if (!brand) {
       return json({ ok: true, needs: [{ title: "Connect a source", sub: "Setup 0 of 5", href: "/", kind: "next" }], recents: [], openCount: 0 });
     }

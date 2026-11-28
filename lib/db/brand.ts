@@ -148,7 +148,7 @@ function toRow(brandId: string, it: ReadItem, mode: string, note: string): Parti
   };
 }
 
-export type Action = "confirm" | "wrong" | "edit" | "undo";
+export type Action = "confirm" | "wrong" | "edit" | "undo" | "upload";
 
 // One review action = one new row.
 export async function applyAction(brandId: string, itemId: string, action: Action, value?: string, by = "Yusuf") {
@@ -170,6 +170,14 @@ export async function applyAction(brandId: string, itemId: string, action: Actio
     next.review_state = "confirmed";
     next.source = "confirmed";
     next.change_note = `${by} changed "${it.name}" to "${value.trim().slice(0, 80)}"`;
+  } else if (action === "upload") {
+    if (!value?.startsWith("data:image/")) throw new Error("Upload an SVG or PNG file.");
+    if (value.length > 3_000_000) throw new Error("The file is too big. Max about 2 MB.");
+    next.meta = { ...it.meta, dataUrl: value, need: "", gap: false };
+    next.value = "Uploaded logo";
+    next.review_state = "confirmed";
+    next.source = "confirmed";
+    next.change_note = `${by} uploaded a logo file`;
   } else {
     next.review_state = "open";
     next.source = original;
@@ -207,4 +215,9 @@ export async function approveBrand(brandId: string, by = "Yusuf") {
   const b = await latestBrand(brandId);
   if (!b) throw new Error("Brand not found.");
   await chInsert("brands", [{ ...b, status: "approved", changed_by: by, change_note: `${by} approved the brand`, changed_at: undefined }]);
+}
+
+// Every brand, with its latest row.
+export async function allBrands(): Promise<BrandRow[]> {
+  return chQuery<BrandRow>(`SELECT * FROM ${db()}.brands ORDER BY changed_at DESC LIMIT 1 BY brand_id`);
 }

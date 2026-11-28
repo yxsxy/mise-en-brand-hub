@@ -26,6 +26,8 @@ export function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
   const [needs, setNeeds] = useState<NeedsItem[]>([]);
   const [recents, setRecents] = useState<RecentItem[]>([]);
   const [openCount, setOpenCount] = useState(0);
+  const [brands, setBrands] = useState<{ id: string; name: string; mode: string }[]>([]);
+  const [current, setCurrent] = useState<string | null>(null);
 
   useEffect(() => {
     let alive = true;
@@ -40,6 +42,14 @@ export function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
         })
         .catch(() => {});
     load();
+    fetch("/api/brands", { cache: "no-store" })
+      .then((r) => r.json())
+      .then((j) => {
+        if (!alive || !j.ok) return;
+        setBrands(j.brands);
+        setCurrent(j.current);
+      })
+      .catch(() => {});
     window.addEventListener("hub:refresh", load);
     return () => {
       alive = false;
@@ -137,7 +147,25 @@ export function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
         <span className="grid size-7 place-items-center rounded-full bg-hover text-xs">Y</span>
         <span className="min-w-0 flex-1 leading-tight">
           Yusuf
-          <span className="block text-xs text-mute">getSoorted</span>
+          {brands.length > 1 ? (
+            <select
+              aria-label="Current brand"
+              value={current ?? ""}
+              onChange={async (e) => {
+                await fetch("/api/brands", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ brandId: e.target.value }) });
+                window.location.href = "/brand";
+              }}
+              className="block w-full max-w-full truncate bg-transparent text-xs text-mute outline-none"
+            >
+              {brands.map((b) => (
+                <option key={b.id} value={b.id}>
+                  {b.name} · {b.mode === "figma" ? "Figma" : "website"}
+                </option>
+              ))}
+            </select>
+          ) : (
+            <span className="block truncate text-xs text-mute">{brands[0]?.name ?? "No brand yet"}</span>
+          )}
         </span>
         <a href="/api/health" className="grid size-7 place-items-center rounded-md text-mute hover:bg-hover" title="System status">
           <Icon name="pulse" />

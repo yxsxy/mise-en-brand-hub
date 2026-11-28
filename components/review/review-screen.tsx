@@ -15,6 +15,15 @@ import { CATEGORY_LABEL, type Item, type BrandData } from "../brand-types";
 
 type Phase = "loading" | "reading" | "ready" | "empty" | "error";
 
+const WEB_STEPS = [
+  "Crawl the page with Tavily",
+  "Read the HTML and CSS for colors and fonts",
+  "Look for the logo",
+  "Draft headline, short lines and facts with Gemini",
+  "Draft voice rules with Gemini",
+  "Mark one-time colors as questions",
+];
+
 const READ_STEPS = [
   "Open the Figma file",
   'Read "Swatch /" frames for colors',
@@ -50,6 +59,8 @@ export function ReviewScreen() {
   const [took, setTook] = useState<number | null>(null);
   const [cachedNote, setCachedNote] = useState(false);
   const [toast, setToast] = useState("");
+  const isWeb = Boolean(source && !/figma\.com/.test(source));
+  const steps = isWeb ? WEB_STEPS : READ_STEPS;
   const started = useRef(false);
 
   const say = (t: string) => {
@@ -73,10 +84,10 @@ export function ReviewScreen() {
         if (source) {
           setPhase("reading");
           const t0 = Date.now();
-          const timer = window.setInterval(() => setStep((s) => Math.min(s + 1, READ_STEPS.length - 1)), 700);
+          const timer = window.setInterval(() => setStep((s) => Math.min(s + 1, steps.length - 1)), isWeb ? 1600 : 700);
           const result = await post("/api/import", { source });
           window.clearInterval(timer);
-          setStep(READ_STEPS.length);
+          setStep(steps.length);
           setTook((Date.now() - t0) / 1000);
           setCachedNote(Boolean(result.cached));
           await load();
@@ -90,6 +101,7 @@ export function ReviewScreen() {
         setPhase("error");
       }
     })();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [source, load, router]);
 
   useEffect(() => {
@@ -119,13 +131,14 @@ export function ReviewScreen() {
     setData((d) => (d ? { ...d, items: d.items.map((i) => (i.item_id === next.item_id ? next : i)) } : d));
   }
 
-  async function act(it: Item, action: "confirm" | "wrong" | "edit" | "undo", value?: string) {
+  async function act(it: Item, action: "confirm" | "wrong" | "edit" | "undo" | "upload", value?: string) {
     const before = it;
     const optimistic: Item = {
       ...it,
       review_state: action === "undo" ? "open" : action === "wrong" ? "wrong" : "confirmed",
       source: action === "confirm" || action === "edit" ? "confirmed" : action === "undo" ? ((it.meta.originalSource as Item["source"]) ?? it.source) : it.source,
-      value: action === "edit" && value ? value : it.value,
+      value: action === "edit" && value ? value : action === "upload" ? "Uploaded logo" : it.value,
+      meta: action === "upload" && value ? { ...it.meta, dataUrl: value, need: "", gap: false } : it.meta,
     };
     replaceItem(optimistic);
     try {
@@ -168,8 +181,8 @@ export function ReviewScreen() {
           <p className="text-mute">Loading the brand…</p>
         ) : (
           <div className="w-full max-w-md rounded-2xl border border-line bg-pane p-5">
-            <p className="mb-2 font-medium">Reading your Figma file</p>
-            {READ_STEPS.map((s, i) => (
+            <p className="mb-2 font-medium">{isWeb ? "Reading your website" : "Reading your Figma file"}</p>
+            {steps.map((s, i) => (
               <div key={s} className={`flex items-center gap-3 py-1 ${i <= step ? "text-ink" : "text-mute"}`}>
                 <Dot state={i < step ? "done" : i === step ? "run" : "todo"} />
                 {s}
@@ -350,12 +363,20 @@ function Row({
   on: boolean;
   brandId: string;
   onSelect: () => void;
-  onAct: (it: Item, a: "confirm" | "wrong" | "edit" | "undo", v?: string) => Promise<void>;
+  onAct: (it: Item, a: "confirm" | "wrong" | "edit" | "undo" | "upload", v?: string) => Promise<void>;
 }) {
   const [mode, setMode] = useState<"none" | "fix" | "edit">("none");
   const [draft, setDraft] = useState("");
   const [thinking, setThinking] = useState(false);
   const hex = typeof it.meta.hex === "string" ? it.meta.hex : null;
+  const logoSrc = (it.meta.dataUrl as string) || (it.meta.url as string) || "";
+  const fileRef = useRef<HTMLInputElement>(null);
+  function upload(file?: File) {
+    if (!file) return;
+    const r = new FileReader();
+    r.onload = () => onAct(it, "upload", String(r.result));
+    r.readAsDataURL(file);
+  }
 
   async function wrong() {
     onSelect();
@@ -383,9 +404,21 @@ function Row({
             <SourceChip it={it} />
           </div>
           <p className="mt-0.5 break-words text-[13px] text-sub">{it.value}</p>
+          {it.category === "logo" && logoSrc ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src={logoSrc} alt="" className="mt-2 max-h-10 max-w-[200px] rounded border border-line bg-pane p-1" />
+          ) : null}
           {it.meta.need && it.review_state !== "confirmed" ? <p className="mt-1 text-[13px] text-amber-700">{String(it.meta.need)}</p> : null}
         </div>
         <div className="flex shrink-0 gap-1 opacity-100 sm:opacity-60 sm:group-hover:opacity-100" onClick={(e) => e.stopPropagation()}>
+          {it.meta.upload ? (
+            <>
+              <input ref={fileRef} type="file" accept="image/svg+xml,image/png" className="hidden" onChange={(e) => upload(e.target.files?.[0])} />
+              <SmallBtn onClick={() => fileRef.current?.click()} label="Upload logo">
+                Upload
+              </SmallBtn>
+            </>
+          ) : null}
           {it.review_state === "confirmed" ? (
             <SmallBtn onClick={() => onAct(it, "undo")}>Undo</SmallBtn>
           ) : (

@@ -93,3 +93,67 @@ export async function generateText(opts: {
   await logCall({ feature: opts.feature, model: models.join(" > "), prompt: opts.prompt, settings, output: "", status: "error", error: lastError, latency_ms: Date.now() - started });
   throw new Error(`Gemini: ${lastError}`);
 }
+
+// Generate one image. Returns a data URL. The log keeps the prompt, never the image.
+export async function generateImage(opts: { feature: string; prompt: string; aspectRatio: string }): Promise<{ dataUrl: string; model: string }> {
+  const started = Date.now();
+  const models = [MODELS.image, MODELS.imageFallback];
+  let lastError = "";
+  for (let i = 0; i < models.length; i++) {
+    const model = models[i];
+    for (const withRatio of [true, false]) {
+      const body = {
+        contents: [{ role: "user", parts: [{ text: opts.prompt }] }],
+        generationConfig: { responseModalities: ["IMAGE"], ...(withRatio ? { imageConfig: { aspectRatio: opts.aspectRatio } } : {}) },
+      };
+      try {
+        const res = await callModel(model, body);
+        if (!res.ok) {
+          lastError = await errorText(res);
+          if (res.status === 400 && withRatio) continue; // Older models do not know imageConfig.
+          break;
+        }
+        const json = (await res.json()) as GenResponse;
+        const part = json.candidates?.[0]?.content?.parts?.find((p) => p.inlineData?.data);
+        if (!part?.inlineData) {
+          lastError = "The model returned no image.";
+          break;
+        }
+        await logCall({ feature: opts.feature, model, prompt: opts.prompt, settings: { aspectRatio: withRatio ? opts.aspectRatio : "default" }, output: "[image]", status: i === 0 ? "ok" : "fallback", latency_ms: Date.now() - started });
+        return { dataUrl: `data:${part.inlineData.mimeType};base64,${part.inlineData.data}`, model };
+      } catch (err) {
+        lastError = messageOf(err);
+        break;
+      }
+    }
+  }
+  await logCall({ feature: opts.feature, model: models.join(" > "), prompt: opts.prompt, settings: { aspectRatio: opts.aspectRatio }, output: "", status: "error", error: lastError, latency_ms: Date.now() - started });
+  throw new Error(`Gemini image: ${lastError}`);
+}
+
+// Ask Gemini a question about an image. Returns parsed JSON.
+export async function reviewImage<T>(opts: { feature: string; dataUrl: string; question: string }): Promise<T> {
+  const m = opts.dataUrl.match(/^data:([^;]+);base64,(.+)$/);
+  if (!m) throw new Error("Not an image.");
+  const started = Date.now();
+  const body = {
+    contents: [{ role: "user", parts: [{ inlineData: { mimeType: m[1], data: m[2] } }, { text: opts.question }] }],
+    generationConfig: { ...MODEL_SETTINGS.textStrict, responseMimeType: "application/json" },
+  };
+  const models = [MODELS.text, MODELS.textFallback];
+  let lastError = "";
+  for (let i = 0; i < models.length; i++) {
+    const res = await callModel(models[i], body);
+    if (!res.ok) {
+      lastError = await errorText(res);
+      if (i === 0 && RETRY_STATUS.has(res.status)) continue;
+      break;
+    }
+    const json = (await res.json()) as GenResponse;
+    const text = json.candidates?.[0]?.content?.parts?.map((p) => p.text ?? "").join("") ?? "{}";
+    await logCall({ feature: opts.feature, model: models[i], prompt: opts.question, settings: MODEL_SETTINGS.textStrict, output: text, status: i === 0 ? "ok" : "fallback", latency_ms: Date.now() - started });
+    return JSON.parse(text.replace(/^```(?:json)?/i, "").replace(/```$/, "").trim()) as T;
+  }
+  await logCall({ feature: opts.feature, model: models.join(" > "), prompt: opts.question, settings: {}, output: "", status: "error", error: lastError, latency_ms: Date.now() - started });
+  throw new Error(`Gemini review: ${lastError}`);
+}

@@ -47,8 +47,16 @@ The Hub turns a brand into a living system. People shape it, and agents use it. 
 | Post store (recent posts, check runs) | `lib/db/posts.ts` | Done |
 | Quality data and screen | `app/api/quality/route.ts`, `components/quality/quality-screen.tsx` | Done |
 | Post fonts (Marcellus, Inter, Instrument Serif; self-hosted for the PNG) | `public/fonts/post/` | Done |
-| Website mode: LinkedIn banner, Country launch | to do | Step 4 |
-| Event speaker, model review | to do | Stretch |
+| Current brand (cookie) and brand switcher | `lib/current-brand.ts`, `app/api/brands/route.ts`, `components/sidebar.tsx` | Done |
+| Website reader (Tavily text, HTML and CSS, Gemini draft) | `lib/website/read.ts` | Done |
+| Logo upload in Review (website mode) | `lib/db/brand.ts` (upload action), `components/review/review-screen.tsx` | Done |
+| Gemini image generation and image review | `lib/gemini.ts` | Done |
+| Templates spec, checks, context | `lib/templates/` | Done |
+| Template image (generate + review for people and text) | `app/api/templates/image/route.ts` | Done |
+| Template runs saved to ClickHouse | `app/api/templates/save/route.ts` | Done |
+| Template renderers (T1 LinkedIn banner, T2 Country launch) | `components/templates/template-art.tsx` | Done |
+| Templates screen | `components/templates/templates-screen.tsx` | Done |
+| T3 Event speaker, model review against 10/10 examples | to do | Stretch |
 
 ## Data rule
 

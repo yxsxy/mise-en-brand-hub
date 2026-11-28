@@ -55,6 +55,7 @@ export type Format = {
 };
 
 export type StudioContext = {
+  mode: string;
   brandId: string;
   brandName: string;
   approved: boolean;

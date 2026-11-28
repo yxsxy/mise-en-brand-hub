@@ -1,0 +1,21 @@
+// Feature: template context (server). Colors, short lines and the logo of the current
+// website brand, taken from its confirmed items in ClickHouse.
+import { latestItems } from "../db/brand";
+import { currentBrand } from "../current-brand";
+import { contrast } from "../studio/checks";
+import type { TemplateContext } from "./spec";
+
+export async function templateContext(): Promise<(TemplateContext & { mode: string }) | null> {
+  const brand = await currentBrand();
+  if (!brand) return null;
+  const items = await latestItems(brand.brand_id);
+  const colors = items.filter((i) => i.category === "colors" && typeof i.meta.hex === "string" && i.review_state !== "wrong").map((i) => ({ name: i.name, hex: String(i.meta.hex) }));
+  const taglines = items
+    .filter((i) => i.category === "story" && (i.meta.tagline || /tagline|short line|headline/i.test(i.name)))
+    .map((i) => i.value)
+    .sort((a, b) => a.length - b.length);
+  const logoItem = items.find((i) => i.category === "logo");
+  const logo = (logoItem?.meta.dataUrl as string) || (logoItem?.meta.url as string) || undefined;
+  const ink = [...colors].sort((a, b) => contrast(b.hex, "#FFFFFF") - contrast(a.hex, "#FFFFFF"))[0]?.hex ?? "#111111";
+  return { mode: brand.mode, brandId: brand.brand_id, brandName: brand.name, approved: brand.status === "approved", colors, taglines, logo, ink };
+}

@@ -9,7 +9,7 @@ export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 export const maxDuration = 60;
 
-const ACTIONS = new Set(["confirm", "wrong", "edit", "undo"]);
+const ACTIONS = new Set(["confirm", "wrong", "edit", "undo", "upload"]);
 
 export async function POST(req: Request) {
   try {

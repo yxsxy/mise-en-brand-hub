@@ -5,7 +5,8 @@
 //   - limits: numbers from the component descriptions.
 //   - assets: Figma node ids of the logo and the object, served by /api/figma/image.
 
-import { latestBrand, latestItems, type Item } from "../db/brand";
+import { latestItems, type Item } from "../db/brand";
+import { currentBrand } from "../current-brand";
 import { DEFAULT_LIMITS, type Background, type Format, type Limits, type StudioContext } from "./spec";
 
 function limitsFrom(items: Item[]): Limits {
@@ -24,7 +25,7 @@ function limitsFrom(items: Item[]): Limits {
 }
 
 export async function studioContext(): Promise<StudioContext | null> {
-  const brand = await latestBrand();
+  const brand = await currentBrand();
   if (!brand) return null;
   const items = await latestItems(brand.brand_id);
 
@@ -53,6 +54,7 @@ export async function studioContext(): Promise<StudioContext | null> {
 
   const node = (name: string) => items.find((i) => i.name === name)?.meta.nodeId as string | undefined;
   return {
+    mode: brand.mode,
     brandId: brand.brand_id,
     brandName: brand.name,
     approved: brand.status === "approved",
