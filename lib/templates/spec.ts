@@ -34,6 +34,7 @@ export type TemplateContext = {
   colors: { name: string; hex: string }[];
   taglines: string[];
   logo?: string; // data URL or link
+  logoItemId?: string;
   ink: string; // darkest brand color, for text on light images
 };
 

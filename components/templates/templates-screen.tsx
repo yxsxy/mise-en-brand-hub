@@ -30,6 +30,23 @@ export function TemplatesScreen() {
   const [requestId, setRequestId] = useState<Record<string, string>>({});
   const [toast, setToast] = useState("");
   const exportRef = useRef<HTMLDivElement>(null);
+  const logoInput = useRef<HTMLInputElement>(null);
+
+  function uploadLogo(file?: File) {
+    if (!file || !ctx?.logoItemId) return;
+    const r = new FileReader();
+    r.onload = async () => {
+      try {
+        await post("/api/items", { brandId: ctx.brandId, itemId: ctx.logoItemId, action: "upload", value: String(r.result) });
+        setCtx({ ...ctx, logo: String(r.result) });
+        window.dispatchEvent(new Event("hub:refresh"));
+        say("Logo uploaded and confirmed.");
+      } catch (e) {
+        say(e instanceof Error ? e.message : String(e));
+      }
+    };
+    r.readAsDataURL(file);
+  }
 
   const say = (t: string) => {
     setToast(t);
@@ -179,9 +196,15 @@ export function TemplatesScreen() {
                     <span>
                       <span className="block font-medium">{c.name}</span>
                       <span className="block text-[13px] text-mute">{c.detail}</span>
+                      {c.id === "logo" && ctx.logoItemId ? (
+                        <button onClick={() => logoInput.current?.click()} className="mt-1.5 rounded-lg border border-line bg-pane px-2.5 py-1 text-[12.5px] font-medium hover:bg-hover">
+                          {ctx.logo ? "Replace logo" : "Upload logo"}
+                        </button>
+                      ) : null}
                     </span>
                   </div>
                 ))}
+                <input ref={logoInput} type="file" accept="image/svg+xml,image/png" className="hidden" onChange={(e) => uploadLogo(e.target.files?.[0])} />
               </div>
             </div>
           </div>

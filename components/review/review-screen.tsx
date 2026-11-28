@@ -411,16 +411,12 @@ function Row({
           {it.meta.need && it.review_state !== "confirmed" ? <p className="mt-1 text-[13px] text-amber-700">{String(it.meta.need)}</p> : null}
         </div>
         <div className="flex shrink-0 gap-1 opacity-100 sm:opacity-60 sm:group-hover:opacity-100" onClick={(e) => e.stopPropagation()}>
-          {it.meta.upload ? (
-            <>
-              <input ref={fileRef} type="file" accept="image/svg+xml,image/png" className="hidden" onChange={(e) => upload(e.target.files?.[0])} />
-              <SmallBtn onClick={() => fileRef.current?.click()} label="Upload logo">
-                Upload
-              </SmallBtn>
-            </>
-          ) : null}
+          {it.meta.upload ? <input ref={fileRef} type="file" accept="image/svg+xml,image/png" className="hidden" onChange={(e) => upload(e.target.files?.[0])} /> : null}
           {it.review_state === "confirmed" ? (
-            <SmallBtn onClick={() => onAct(it, "undo")}>Undo</SmallBtn>
+            <>
+              {it.meta.upload ? <SmallBtn onClick={() => fileRef.current?.click()}>Replace</SmallBtn> : null}
+              <SmallBtn onClick={() => onAct(it, "undo")}>Undo</SmallBtn>
+            </>
           ) : (
             <>
               <SmallBtn onClick={() => onAct(it, "confirm")} label="Correct">
@@ -431,11 +427,13 @@ function Row({
               </SmallBtn>
               <SmallBtn
                 onClick={() => {
+                  if (it.meta.upload) return fileRef.current?.click();
                   setMode("edit");
                   setDraft(it.value);
                 }}
+                label={it.meta.upload ? "Upload a logo file" : "Edit"}
               >
-                Edit
+                {it.meta.upload ? "Edit · Upload" : "Edit"}
               </SmallBtn>
             </>
           )}
