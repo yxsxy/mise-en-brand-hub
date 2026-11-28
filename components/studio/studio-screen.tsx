@@ -431,7 +431,7 @@ function PostPanel(p: {
           </button>
         </span>
         <span className="flex-1" />
-        <button onClick={p.onExport} disabled={!p.canExport || p.exporting} className="rounded-lg bg-ink px-3 py-1.5 font-medium text-white disabled:opacity-35" title={p.canExport ? "" : "Every check must pass first"}>
+        <button onClick={p.onExport} disabled={!p.canExport || p.exporting} className="shrink-0 whitespace-nowrap rounded-lg bg-ink px-3 py-1.5 font-medium text-white disabled:opacity-35" title={p.canExport ? "" : "Every check must pass first"}>
           {p.exporting ? "Exporting…" : "Export PNG"}
         </button>
       </div>
