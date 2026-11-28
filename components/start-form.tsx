@@ -15,7 +15,7 @@ const SUGGESTIONS: { icon: IconName; title: string; text: string; url: string }[
 ];
 
 function greeting(hour: number) {
-  return hour < 12 ? "Good morning" : hour < 18 ? "Good afternoon" : "Good evening";
+  return hour < 5 ? "Good evening" : hour < 12 ? "Good morning" : hour < 18 ? "Good afternoon" : "Good evening";
 }
 
 export function StartForm() {
@@ -41,14 +41,22 @@ export function StartForm() {
           go(url);
         }}
       >
-        <input
+        <textarea
           value={url}
+          rows={2}
           onChange={(e) => setUrl(e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key === "Enter" && !e.shiftKey) {
+              e.preventDefault();
+              go(url);
+            }
+          }}
           placeholder="Paste a website or Figma link. I find the brand, you decide."
           aria-label="Website or Figma link"
           inputMode="url"
           autoComplete="off"
-          className="w-full bg-transparent px-0.5 pb-3.5 pt-1 text-base outline-none"
+          enterKeyHint="go"
+          className="w-full resize-none bg-transparent px-0.5 pb-2 pt-1 text-base leading-snug outline-none"
         />
         <div className="flex items-center">
           <span className="grid size-8 place-items-center rounded-full text-sub" aria-hidden="true">
