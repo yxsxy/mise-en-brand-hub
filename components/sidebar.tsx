@@ -1,0 +1,123 @@
+"use client";
+// Feature: sidebar (the Hub shell, pattern from Ramp Glass).
+// One sidebar holds everything: New post, the nav, "Needs you" and "Recents".
+// The selected nav item is a white chip with a blue icon tile.
+// "Needs you" and "Recents" are filled from ClickHouse in step 2 and 3; until then
+// they show their empty states.
+
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import { Icon, type IconName } from "./icons";
+
+const NAV: { href: string; label: string; icon: IconName }[] = [
+  { href: "/", label: "Sources", icon: "sources" },
+  { href: "/review", label: "Review", icon: "review" },
+  { href: "/brand", label: "Brand", icon: "brand" },
+  { href: "/studio", label: "Studio", icon: "studio" },
+  { href: "/quality", label: "Quality", icon: "quality" },
+];
+
+export type NeedsItem = { title: string; sub: string; href: string; kind: "next" | "warn" };
+export type RecentItem = { title: string; href: string; score?: number };
+
+export function Sidebar({ needs = [], recents = [] }: { needs?: NeedsItem[]; recents?: RecentItem[] }) {
+  const path = usePathname();
+  const isOn = (href: string) => (href === "/" ? path === "/" : path.startsWith(href));
+
+  return (
+    <nav aria-label="Main" className="flex h-full flex-col gap-px overflow-y-auto border-r border-line bg-app px-3 py-4">
+      <div className="mb-3 flex items-center gap-2 px-1.5">
+        <img src="/logo.svg" alt="" width={24} height={24} />
+        <span className="text-[15px] font-semibold tracking-tight">Mise en Brand</span>
+        <span className="flex-1" />
+        <button className="grid size-8 place-items-center rounded-lg text-sub hover:bg-hover" aria-label="Search">
+          <Icon name="search" />
+        </button>
+      </div>
+
+      <Link
+        href="/studio?new=1"
+        className="chip-on mb-2.5 flex items-center justify-center gap-2 rounded-[10px] px-2.5 py-2 font-medium hover:bg-hover"
+      >
+        <Icon name="newPost" />
+        New post
+      </Link>
+
+      {NAV.map((item) => {
+        const on = isOn(item.href);
+        return (
+          <Link
+            key={item.href}
+            href={item.href}
+            aria-current={on ? "page" : undefined}
+            className={`flex items-center gap-2.5 rounded-lg border px-2 py-1.5 ${
+              on ? "chip-on font-medium text-ink" : "border-transparent text-sub hover:bg-hover hover:text-ink"
+            }`}
+          >
+            <span
+              className={`grid size-[22px] place-items-center rounded-md ${
+                on ? "bg-primary-soft text-primary shadow-[inset_0_0_0_1px_rgba(0,153,255,.18)]" : "text-mute"
+              }`}
+            >
+              <Icon name={item.icon} />
+            </span>
+            {item.label}
+          </Link>
+        );
+      })}
+
+      <p className="px-2 pb-1.5 pt-4 text-xs font-medium text-faint">Needs you</p>
+      {needs.length === 0 ? (
+        <p className="px-2 py-1 text-[13px] text-faint">Nothing needs you.</p>
+      ) : (
+        needs.map((n, i) => (
+          <Link key={i} href={n.href} className="flex items-start gap-2.5 rounded-lg px-2 py-1.5 hover:bg-hover">
+            <span className={`mt-0.5 ${n.kind === "next" ? "text-ai" : "text-amber-600"}`}>
+              <Icon name={n.kind === "next" ? "sparkle" : "warning"} />
+            </span>
+            <span className="min-w-0 flex-1">
+              <span className="block truncate text-ink">{n.title}</span>
+              <span className="block truncate text-xs text-faint">{n.sub}</span>
+            </span>
+          </Link>
+        ))
+      )}
+
+      <p className="px-2 pb-1.5 pt-4 text-xs font-medium text-faint">Recents</p>
+      {recents.length === 0 ? (
+        <p className="px-2 py-1 text-[13px] text-faint">No posts yet.</p>
+      ) : (
+        recents.map((r, i) => (
+          <Link key={i} href={r.href} className="flex items-center gap-2 rounded-lg px-2 py-1.5 hover:bg-hover">
+            <span className="min-w-0 flex-1 truncate text-ink">{r.title}</span>
+            {r.score !== undefined && (
+              <span className={`text-xs font-medium ${r.score < 100 ? "text-bad" : "text-ok"}`}>{r.score}</span>
+            )}
+          </Link>
+        ))
+      )}
+
+      <div className="flex-1" />
+
+      <button className="mb-0.5 mt-2 flex items-center justify-center gap-2 rounded-xl border border-line bg-pane px-2.5 py-2.5 font-medium text-ai hover:bg-ai-soft">
+        <Icon name="sparkle" />
+        Ask anything
+      </button>
+      <span className="flex cursor-not-allowed items-center gap-2.5 px-2 py-1.5 text-mute" aria-disabled="true">
+        <Icon name="invite" />
+        Invite team
+        <span className="ml-auto rounded-full bg-hover px-2 py-0.5 text-xs">Soon</span>
+      </span>
+      <div className="mt-1.5 flex items-center gap-2.5 border-t border-line px-2 pt-3">
+        <span className="grid size-7 place-items-center rounded-full bg-hover text-xs">Y</span>
+        <span className="min-w-0 flex-1 leading-tight">
+          Yusuf
+          <span className="block text-xs text-mute">getSoorted</span>
+        </span>
+        <a href="/api/health" className="grid size-7 place-items-center rounded-md text-mute hover:bg-hover" title="System status">
+          <Icon name="pulse" />
+        </a>
+      </div>
+    </nav>
+  );
+}

@@ -18,7 +18,13 @@ The Hub turns a brand into a living system. People shape it, and agents use it. 
 | ClickHouse tables | `lib/db/schema.ts` | Done |
 | Health check | `app/api/health/route.ts` | Done |
 | Database setup | `app/api/setup/route.ts` | Done |
-| Hub shell, sidebar, tokens | to do | Step 1 |
+| Fonts (Geist, self-hosted) | `app/layout.tsx`, `app/fonts/` | Done |
+| Icons (Phosphor Regular, SVG paths) | `components/icons.tsx` | Done |
+| Hub shell and sidebar | `app/(hub)/layout.tsx`, `components/sidebar.tsx` | Done |
+| Page header and empty state | `components/page-header.tsx` | Done |
+| Start screen | `app/(hub)/page.tsx`, `components/start-form.tsx` | Done |
+| Review, Brand, Studio, Quality | `app/(hub)/*/page.tsx` | Placeholders |
+| Phone navigation | to do | Step 2 |
 | Figma read → Review → Brand | to do | Step 2 |
 | Studio: Checklist and Object, checks, Export PNG | to do | Step 3 |
 | Website mode: LinkedIn banner, Country launch | to do | Step 4 |

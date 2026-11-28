@@ -19,11 +19,22 @@
   --color-ai-soft: #f0edff;
   --color-ok: #00a85a;
   --color-bad: #ef4444;
-  --font-sans: "Switzer", "Geist", -apple-system, system-ui, sans-serif;
-  --font-mono: "Geist Mono", ui-monospace, Menlo, monospace;
+  --font-sans: "Switzer", var(--font-geist), -apple-system, system-ui, sans-serif;
+  --font-mono: var(--font-geist-mono), ui-monospace, Menlo, monospace;
   --radius-card: 12px;
 }
 
 html, body { background: var(--color-app); color: var(--color-ink); }
 body { font-family: var(--font-sans); font-size: 14px; line-height: 20px; -webkit-font-smoothing: antialiased; }
 ::placeholder { color: var(--color-faint); opacity: 1; }
+
+/* Shared pieces used across screens */
+.pane { background: var(--color-pane); border: 1px solid var(--color-line); border-radius: 12px; }
+.chip-on { background: #fff; border: 1px solid var(--color-line); box-shadow: 0 1px 2px rgba(0,0,0,.05), 0 1px 1px rgba(0,0,0,.03); }
+.glow { background:
+  radial-gradient(520px 260px at 42% 42%, rgba(123,97,255,.09), transparent 70%),
+  radial-gradient(520px 260px at 60% 52%, rgba(0,153,255,.09), transparent 70%), #fff; }
+@media (prefers-reduced-motion: no-preference) {
+  .fade-in { animation: fade-in .25s ease; }
+  @keyframes fade-in { from { opacity: 0; transform: translateY(4px); } }
+}

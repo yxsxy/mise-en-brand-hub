@@ -4,17 +4,17 @@
 // Rules: call Gemini only on a user action (no loops), retry once with the
 // fallback model on a 503, and log every call (see the model_calls table).
 //
-// The names below are a first guess. /api/health lists the models your key can use,
-// so check them there and update this file if a name is missing.
+// /api/health lists the models your key can use. These names were checked there on
+// 28 Nov 2026. Preview models can return 503 more often, so each role has a stable fallback.
 
 export const GEMINI_BASE_URL = "https://generativelanguage.googleapis.com/v1beta";
 
 export const MODELS = {
   // Text: extraction, copy, review against the 10/10 examples.
-  text: "gemini-2.5-flash",
-  textFallback: "gemini-2.5-flash-lite",
+  text: "gemini-3-flash-preview",
+  textFallback: "gemini-2.5-flash",
   // Images: generation and editing (background removal for speaker photos).
-  image: "gemini-2.5-flash-image",
+  image: "gemini-3.1-flash-image",
   imageFallback: "gemini-2.5-flash-image",
 } as const;
 
