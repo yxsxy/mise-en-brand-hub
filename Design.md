@@ -1,0 +1,60 @@
+# Design.md
+
+This file documents every feature of the Mise en Brand Hub. Update it when a feature changes.
+Each feature lives in its own file, and each file starts with a comment that explains it.
+
+## Product in one line
+
+The Hub turns a brand into a living system. People shape it, and agents use it. Figma is the source of truth.
+
+## Features
+
+| Feature | File | Status |
+|---|---|---|
+| Environment variables | `lib/env.ts` | Done |
+| HTTP helper (fetch, timeout, safe errors) | `lib/http.ts` | Done |
+| ClickHouse client (30 s timeout for wake-up) | `lib/clickhouse.ts` | Done |
+| Model config (all Gemini names and settings) | `lib/config/models.ts` | Done |
+| ClickHouse tables | `lib/db/schema.ts` | Done |
+| Health check | `app/api/health/route.ts` | Done |
+| Database setup | `app/api/setup/route.ts` | Done |
+| Hub shell, sidebar, tokens | to do | Step 1 |
+| Figma read → Review → Brand | to do | Step 2 |
+| Studio: Checklist and Object, checks, Export PNG | to do | Step 3 |
+| Website mode: LinkedIn banner, Country launch | to do | Step 4 |
+| Event speaker, model review | to do | Stretch |
+
+## Data rule
+
+ClickHouse is built for adding rows, not for editing them. Every change is a new row with `changed_at`.
+The app reads the latest row per id with `ORDER BY changed_at DESC LIMIT 1 BY <id>`.
+The older rows are the history.
+
+## Guardrails
+
+- Figma is the source of truth. The Hub reads components and frames by name (`post/...`, `layout/...`, `Swatch / ...`, `Sample / ...`, `logo / ...`, `Hub / ...`).
+- The Studio only offers a format when it has a 10/10 example in Figma. Other formats are shown greyed out.
+- Versions come from component variants, for example `post/frame` Background: Base, Raised, Ink.
+- Slot limits come from the component descriptions.
+
+## Look
+
+- Layout: one sidebar (New post, nav, Needs you, Recents). The post opens as a closable right panel.
+- Neutral set: Tailwind neutral. Primary #0099ff. AI violet #7b61ff. Success #00a85a.
+- Font: Switzer, then Geist, then the system font. Icons: Phosphor Regular, copied as SVG (no icon package).
+- Spacing: 8 px grid. 24 px between sections, 16 px between cards.
+
+### Text levels
+
+| Level | Color | Use |
+|---|---|---|
+| Ink | #171717 | What you read and act on: titles, values, typed text, agent answers |
+| Sub | #525252 | Supporting text: item values, row text, nav items |
+| Mute | #737373 | Meta and labels: card labels, descriptions, timestamps |
+| Faint | #a3a3a3 | Hints only: placeholders, shortcuts, "Worked for 2.3 s" |
+
+## Gemini rules
+
+- Call Gemini only on a user action. No loops.
+- On a 503, retry once with the fallback model from `lib/config/models.ts`.
+- Log every call in `model_calls` (model, prompt, settings, text output). Never log image data.
