@@ -11,8 +11,8 @@ export function PageHeader({
   actions?: ReactNode;
 }) {
   return (
-    <header className="flex min-h-[60px] items-center gap-2.5 border-b border-line px-6 py-3">
-      <div className="flex items-center gap-1.5 text-[13px] text-mute">
+    <header className="flex min-h-[60px] flex-wrap items-center gap-2.5 border-b border-line px-4 py-3 sm:px-6">
+      <div className="flex min-w-0 items-center gap-1.5 whitespace-nowrap text-[13px] text-mute">
         {crumbs.map((c, i) => (
           <span key={i} className="flex items-center gap-1.5">
             {i > 0 && <span>/</span>}
@@ -22,7 +22,7 @@ export function PageHeader({
       </div>
       {badge}
       <span className="flex-1" />
-      {actions}
+      {actions && <div className="flex shrink-0 gap-2 whitespace-nowrap">{actions}</div>}
     </header>
   );
 }

@@ -86,10 +86,10 @@ export function BrandScreen() {
               href={`/review?source=${encodeURIComponent(brand.source_url)}`}
               className="rounded-lg border border-line bg-pane px-3 py-1.5 font-medium shadow-sm hover:bg-hover"
             >
-              {brand.mode === "figma" ? "Read Figma again" : "Read the site again"}
+              Read again
             </Link>
             <Link href="/studio" className="rounded-lg bg-ink px-3 py-1.5 font-medium text-white">
-              Make a post
+              {brand.mode === "figma" ? "Make a post" : "Make an image"}
             </Link>
           </div>
         }
