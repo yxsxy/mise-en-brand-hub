@@ -383,7 +383,7 @@ function Row({
             <SourceChip it={it} />
           </div>
           <p className="mt-0.5 break-words text-[13px] text-sub">{it.value}</p>
-          {it.meta.need ? <p className="mt-1 text-[13px] text-amber-700">{String(it.meta.need)}</p> : null}
+          {it.meta.need && it.review_state !== "confirmed" ? <p className="mt-1 text-[13px] text-amber-700">{String(it.meta.need)}</p> : null}
         </div>
         <div className="flex shrink-0 gap-1 opacity-100 sm:opacity-60 sm:group-hover:opacity-100" onClick={(e) => e.stopPropagation()}>
           {it.review_state === "confirmed" ? (

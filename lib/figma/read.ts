@@ -271,7 +271,11 @@ function readSection(page: string, cat: Category, hub: FigmaNode): ReadItem[] {
   return items;
 }
 
-function readComponents(page: FigmaNode): ReadItem[] {
+// The REST API keeps component descriptions in file.components and file.componentSets,
+// keyed by node id, not on the layer itself.
+type Descriptions = Record<string, { name: string; description?: string }>;
+
+function readComponents(page: FigmaNode, descriptions: Descriptions): ReadItem[] {
   const items: ReadItem[] = [];
   for (const c of findAll(page, (x) => (x.type === "COMPONENT" || x.type === "COMPONENT_SET") && /^(post|layout)\//.test(x.name))) {
     const variants = Object.fromEntries(
@@ -279,7 +283,7 @@ function readComponents(page: FigmaNode): ReadItem[] {
         .filter(([, v]) => v.type === "VARIANT")
         .map(([k, v]) => [k, v.variantOptions ?? []]),
     );
-    const description = (c.description ?? "").replace(/\s+/g, " ").trim();
+    const description = (c.description || descriptions[c.id]?.description || "").replace(/\s+/g, " ").trim();
     items.push({
       item_id: slug(`Components/${c.name}`),
       category: "components",
@@ -312,7 +316,7 @@ export async function readFigmaBrand(fileKey: string): Promise<ReadResult> {
     const cat = PAGE_CATEGORY[page.name];
     if (!cat) continue;
     if (cat === "components") {
-      items.push(...readComponents(page));
+      items.push(...readComponents(page, { ...(file.components ?? {}), ...(file.componentSets ?? {}) }));
       continue;
     }
     for (const hub of (page.children ?? []).filter((n) => n.name.startsWith("Hub / "))) {
