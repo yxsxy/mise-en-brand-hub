@@ -43,12 +43,17 @@ export async function chExec(sql: string, timeoutMs = CLICKHOUSE_TIMEOUT_MS): Pr
 }
 
 // Run one SELECT and return the rows as objects.
+// Use {name:Type} placeholders in the SQL and pass the values in params. ClickHouse
+// fills them in on the server, so values are never joined into the SQL text.
 export async function chQuery<T = Record<string, unknown>>(
   sql: string,
+  params: Record<string, string | number> = {},
   timeoutMs = CLICKHOUSE_TIMEOUT_MS,
 ): Promise<T[]> {
+  const qs = new URLSearchParams({ default_format: "JSON" });
+  for (const [k, v] of Object.entries(params)) qs.set(`param_${k}`, String(v));
   const res = await fetchWithTimeout(
-    `${baseUrl()}/?default_format=JSON`,
+    `${baseUrl()}/?${qs.toString()}`,
     {
       method: "POST",
       headers: { Authorization: authHeader(), "Content-Type": "text/plain; charset=utf-8" },

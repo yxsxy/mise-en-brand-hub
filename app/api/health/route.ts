@@ -76,6 +76,7 @@ async function checkClickHouse() {
   const start = Date.now();
   const rows = await chQuery<{ ok: number; version: string }>(
     "SELECT 1 AS ok, version() AS version",
+    {},
     CLICKHOUSE_TIMEOUT_MS,
   );
   const ms = Date.now() - start;

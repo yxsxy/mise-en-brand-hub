@@ -2,10 +2,11 @@
 // Feature: sidebar (the Hub shell, pattern from Ramp Glass).
 // One sidebar holds everything: New post, the nav, "Needs you" and "Recents".
 // The selected nav item is a white chip with a blue icon tile.
-// "Needs you" and "Recents" are filled from ClickHouse in step 2 and 3; until then
-// they show their empty states.
+// "Needs you" and "Recents" come from /api/sidebar and refresh after every review
+// action (the "hub:refresh" event).
 
 import Link from "next/link";
+import { useEffect, useState } from "react";
 import { usePathname } from "next/navigation";
 import { Icon, type IconName } from "./icons";
 
@@ -20,12 +21,35 @@ const NAV: { href: string; label: string; icon: IconName }[] = [
 export type NeedsItem = { title: string; sub: string; href: string; kind: "next" | "warn" };
 export type RecentItem = { title: string; href: string; score?: number };
 
-export function Sidebar({ needs = [], recents = [] }: { needs?: NeedsItem[]; recents?: RecentItem[] }) {
+export function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
   const path = usePathname();
+  const [needs, setNeeds] = useState<NeedsItem[]>([]);
+  const [recents, setRecents] = useState<RecentItem[]>([]);
+  const [openCount, setOpenCount] = useState(0);
+
+  useEffect(() => {
+    let alive = true;
+    const load = () =>
+      fetch("/api/sidebar", { cache: "no-store" })
+        .then((r) => r.json())
+        .then((j) => {
+          if (!alive || !j.ok) return;
+          setNeeds(j.needs);
+          setRecents(j.recents);
+          setOpenCount(j.openCount);
+        })
+        .catch(() => {});
+    load();
+    window.addEventListener("hub:refresh", load);
+    return () => {
+      alive = false;
+      window.removeEventListener("hub:refresh", load);
+    };
+  }, [path]);
   const isOn = (href: string) => (href === "/" ? path === "/" : path.startsWith(href));
 
   return (
-    <nav aria-label="Main" className="flex h-full flex-col gap-px overflow-y-auto border-r border-line bg-app px-3 py-4">
+    <nav aria-label="Main" onClick={(e) => (e.target as HTMLElement).closest("a") && onNavigate?.()} className="flex h-full flex-col gap-px overflow-y-auto border-r border-line bg-app px-3 py-4">
       <div className="mb-3 flex items-center gap-2 px-1.5">
         <img src="/logo.svg" alt="" width={24} height={24} />
         <span className="text-[15px] font-semibold tracking-tight">Mise en Brand</span>
@@ -62,6 +86,7 @@ export function Sidebar({ needs = [], recents = [] }: { needs?: NeedsItem[]; rec
               <Icon name={item.icon} />
             </span>
             {item.label}
+            {item.href === "/review" && openCount > 0 && <span className="ml-auto text-xs text-mute">{openCount}</span>}
           </Link>
         );
       })}

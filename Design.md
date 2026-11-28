@@ -23,9 +23,19 @@ The Hub turns a brand into a living system. People shape it, and agents use it. 
 | Hub shell and sidebar | `app/(hub)/layout.tsx`, `components/sidebar.tsx` | Done |
 | Page header and empty state | `components/page-header.tsx` | Done |
 | Start screen | `app/(hub)/page.tsx`, `components/start-form.tsx` | Done |
-| Review, Brand, Studio, Quality | `app/(hub)/*/page.tsx` | Placeholders |
-| Phone navigation | to do | Step 2 |
-| Figma read → Review → Brand | to do | Step 2 |
+| Phone navigation (menu drawer) | `components/mobile-nav.tsx` | Done |
+| Figma reader (names → brand items, gaps, limits, variants, 10/10 examples) | `lib/figma/read.ts` | Done |
+| Brand store (new row per change, latest row wins) | `lib/db/brand.ts` | Done |
+| Gemini client (retry with fallback, log every call) | `lib/gemini.ts` | Done |
+| Import a brand | `app/api/import/route.ts` | Done |
+| Read a brand | `app/api/brand/route.ts` | Done |
+| Review actions | `app/api/items/route.ts` | Done |
+| Approve a brand | `app/api/approve/route.ts` | Done |
+| Suggest a fix (Gemini) | `app/api/suggest/route.ts` | Done |
+| Sidebar data (Needs you, Recents) | `app/api/sidebar/route.ts` | Done |
+| Review screen | `components/review/review-screen.tsx` | Done |
+| Brand screen | `components/brand/brand-screen.tsx` | Done |
+| Studio, Quality | `app/(hub)/studio`, `app/(hub)/quality` | Placeholders |
 | Studio: Checklist and Object, checks, Export PNG | to do | Step 3 |
 | Website mode: LinkedIn banner, Country launch | to do | Step 4 |
 | Event speaker, model review | to do | Stretch |
