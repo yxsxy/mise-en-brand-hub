@@ -19,7 +19,9 @@ export const MODELS = {
 } as const;
 
 export const MODEL_SETTINGS = {
-  text: { temperature: 0.4, maxOutputTokens: 2048 },
-  textStrict: { temperature: 0.1, maxOutputTokens: 2048 },
+  // Gemini 3 models think before they answer, and thinking uses output tokens, so the
+  // limit is high. A low limit cuts the JSON answer in the middle.
+  text: { temperature: 0.4, maxOutputTokens: 8192 },
+  textStrict: { temperature: 0.1, maxOutputTokens: 8192 },
   timeoutMs: 45_000,
 } as const;

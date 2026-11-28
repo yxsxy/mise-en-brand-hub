@@ -61,12 +61,17 @@ export async function generateText(opts: {
   system?: string;
   json?: boolean;
   strict?: boolean;
+  schema?: unknown; // a JSON schema: Gemini can then only answer in this shape
 }): Promise<{ text: string; model: string; fallback: boolean }> {
   const settings = opts.strict ? MODEL_SETTINGS.textStrict : MODEL_SETTINGS.text;
   const body = {
     ...(opts.system ? { systemInstruction: { parts: [{ text: opts.system }] } } : {}),
     contents: [{ role: "user", parts: [{ text: opts.prompt }] }],
-    generationConfig: { ...settings, ...(opts.json ? { responseMimeType: "application/json" } : {}) },
+    generationConfig: {
+      ...settings,
+      ...(opts.json || opts.schema ? { responseMimeType: "application/json" } : {}),
+      ...(opts.schema ? { responseSchema: opts.schema } : {}),
+    },
   };
   const started = Date.now();
   const models = [MODELS.text, MODELS.textFallback];
@@ -156,4 +161,31 @@ export async function reviewImage<T>(opts: { feature: string; dataUrl: string; q
   }
   await logCall({ feature: opts.feature, model: models.join(" > "), prompt: opts.question, settings: {}, output: "", status: "error", error: lastError, latency_ms: Date.now() - started });
   throw new Error(`Gemini review: ${lastError}`);
+}
+
+// Parse a JSON answer. Removes code fences and trailing commas first.
+export function parseJson<T>(raw: string): T {
+  const text = raw.replace(/^\s*```(?:json)?/i, "").replace(/```\s*$/, "").trim();
+  try {
+    return JSON.parse(text) as T;
+  } catch {
+    const start = text.search(/[[{]/);
+    const end = Math.max(text.lastIndexOf("}"), text.lastIndexOf("]"));
+    const cut = start >= 0 && end > start ? text.slice(start, end + 1) : text;
+    return JSON.parse(cut.replace(/,\s*([}\]])/g, "$1")) as T;
+  }
+}
+
+// Ask for JSON and parse it. If the answer does not parse, ask once more.
+export async function generateJson<T>(opts: Parameters<typeof generateText>[0]): Promise<T> {
+  let lastError = "";
+  for (let attempt = 0; attempt < 2; attempt++) {
+    const { text } = await generateText({ ...opts, json: true, feature: attempt ? `${opts.feature}_retry` : opts.feature });
+    try {
+      return parseJson<T>(text);
+    } catch (err) {
+      lastError = messageOf(err);
+    }
+  }
+  throw new Error(`Gemini returned JSON that could not be read twice: ${lastError}`);
 }

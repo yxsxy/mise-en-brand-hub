@@ -5,7 +5,7 @@
 // 2. The code checks run. If a check that copy can fix fails, Gemini gets the failures and
 //    fixes them once. The answer says how many issues were fixed before you saw the post.
 // 3. The request, the output and every check result are saved as new rows in ClickHouse.
-import { generateText } from "@/lib/gemini";
+import { generateText, parseJson } from "@/lib/gemini";
 import { chInsert } from "@/lib/clickhouse";
 import { brandBrief, studioContext } from "@/lib/studio/context";
 import { runChecks, scoreOf, type Check } from "@/lib/studio/checks";
@@ -25,8 +25,7 @@ function schemaFor(layout: string, l: Limits) {
 }
 
 function clean(raw: string): Record<string, unknown> {
-  const text = raw.replace(/^```(?:json)?/i, "").replace(/```$/, "").trim();
-  return JSON.parse(text);
+  return parseJson<Record<string, unknown>>(raw);
 }
 
 function toSlots(layout: string, o: Record<string, unknown>, cta: string): Slots {

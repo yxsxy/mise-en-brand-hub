@@ -10,7 +10,7 @@
 
 import { requireEnv } from "../env";
 import { errorText, fetchWithTimeout } from "../http";
-import { generateText } from "../gemini";
+import { generateJson } from "../gemini";
 import type { ReadItem, ReadResult } from "../figma/read";
 
 type Css = { colors: { hex: string; count: number }[]; fonts: { family: string; count: number }[] };
@@ -124,10 +124,24 @@ export async function readWebsiteBrand(url: string): Promise<ReadResult> {
 
   const colorList = (site?.css.colors ?? []).slice(0, 14).map((c) => `${c.hex} (${c.count}x)`).join(", ");
   const fontList = (site?.css.fonts ?? []).slice(0, 6).map((f) => `${f.family} (${f.count}x)`).join(", ");
-  const { text } = await generateText({
+  const S = { type: "STRING" };
+  const schema = {
+    type: "OBJECT",
+    properties: {
+      brandName: S,
+      headline: S,
+      shortLines: { type: "ARRAY", items: S },
+      facts: { type: "ARRAY", items: S },
+      voice: { type: "ARRAY", items: { type: "OBJECT", properties: { name: S, rule: S, reason: S, example: S }, required: ["name", "rule", "reason", "example"] } },
+      colors: { type: "ARRAY", items: { type: "OBJECT", properties: { hex: S, name: S, role: S, decision: { type: "BOOLEAN" } }, required: ["hex", "name", "role", "decision"] } },
+      fonts: { type: "ARRAY", items: { type: "OBJECT", properties: { family: S, role: S }, required: ["family", "role"] } },
+    },
+    required: ["brandName", "headline", "shortLines", "facts", "voice", "colors", "fonts"],
+  };
+  const d = await generateJson<Draft>({
     feature: "website_extract",
-    json: true,
     strict: true,
+    schema,
     system:
       "You read a company website and draft its brand system. Use only what the page shows. Never invent facts. Plain, simple English. No em dashes. Answer with JSON only.",
     prompt: `Website: ${url}
@@ -140,10 +154,15 @@ Fonts in the CSS with how often they are used: ${fontList || "unknown"}
 Page text:
 ${tav.text.slice(0, 10_000)}
 
-JSON shape:
-{"brandName": "the company name as written", "headline": "the main headline, word for word", "shortLines": ["short taglines from the page, word for word, shortest first, max 4"], "facts": ["plain facts the company states about itself, for example where it is based or hosted, max 5"], "voice": [{"name": "short rule name", "rule": "how they write", "reason": "why you think so, from the page", "example": "a phrase from the page"}] (3 to 4 rules), "colors": [{"hex": "#RRGGBB from the CSS list only", "name": "Primary, Accent, Text, Background, ...", "role": "where it is used", "decision": true if used often, false if used once or twice}] (max 6), "fonts": [{"family": "from the CSS list only", "role": "headings or body"}]}`,
+Fill the JSON fields like this:
+- brandName: the company name as the page writes it.
+- headline: the main headline, word for word.
+- shortLines: up to 4 short taglines from the page, word for word, shortest first.
+- facts: up to 5 plain facts the company states about itself, for example where it is based or hosted.
+- voice: 3 or 4 rules. name = short rule name, rule = how they write, reason = why you think so from the page, example = a phrase from the page.
+- colors: up to 6, hex only from the CSS list. name = Primary, Accent, Text or Background. role = where it is used. decision = true if used often, false if used once or twice.
+- fonts: family only from the CSS list. role = headings or body.`,
   });
-  const d = JSON.parse(text.replace(/^```(?:json)?/i, "").replace(/```$/, "").trim()) as Draft;
   const brandName = (d.brandName || site?.siteName || new URL(url).hostname.replace(/^www\./, "").split(".")[0]).trim();
 
   const items: ReadItem[] = [];
