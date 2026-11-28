@@ -38,3 +38,11 @@ body { font-family: var(--font-sans); font-size: 14px; line-height: 20px; -webki
   .fade-in { animation: fade-in .25s ease; }
   @keyframes fade-in { from { opacity: 0; transform: translateY(4px); } }
 }
+
+/* Post fonts (getSoorted). Self-hosted from Fontsource (SIL Open Font License) so the
+   PNG export can embed them. Licenses are in public/fonts/post. */
+@font-face { font-family: "Marcellus"; src: url("/fonts/post/marcellus-latin-400-normal.woff2") format("woff2"); font-weight: 400; font-display: block; }
+@font-face { font-family: "Inter Post"; src: url("/fonts/post/inter-latin-400-normal.woff2") format("woff2"); font-weight: 400; font-display: block; }
+@font-face { font-family: "Inter Post"; src: url("/fonts/post/inter-latin-500-normal.woff2") format("woff2"); font-weight: 500; font-display: block; }
+@font-face { font-family: "Inter Post"; src: url("/fonts/post/inter-latin-600-normal.woff2") format("woff2"); font-weight: 600; font-display: block; }
+@font-face { font-family: "Instrument Serif"; src: url("/fonts/post/instrument-serif-latin-400-italic.woff2") format("woff2"); font-weight: 400; font-style: italic; font-display: block; }

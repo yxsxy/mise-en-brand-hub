@@ -35,8 +35,18 @@ The Hub turns a brand into a living system. People shape it, and agents use it. 
 | Sidebar data (Needs you, Recents) | `app/api/sidebar/route.ts` | Done |
 | Review screen | `components/review/review-screen.tsx` | Done |
 | Brand screen | `components/brand/brand-screen.tsx` | Done |
-| Studio, Quality | `app/(hub)/studio`, `app/(hub)/quality` | Placeholders |
-| Studio: Checklist and Object, checks, Export PNG | to do | Step 3 |
+| Studio spec (layouts, slots, limits, backgrounds) | `lib/studio/spec.ts` | Done |
+| Post checks (9 code checks, shared by server and browser) | `lib/studio/checks.ts` | Done |
+| Studio context (formats from 10/10 examples, variants, limits, assets) | `lib/studio/context.ts` | Done |
+| Write or change a post (Gemini, one auto-fix pass, saved to ClickHouse) | `app/api/studio/draft/route.ts` | Done |
+| Open a past post | `app/api/studio/post/route.ts` | Done |
+| Record an export | `app/api/studio/export/route.ts` | Done |
+| Figma image proxy (logo SVG, object PNG) | `app/api/figma/image/route.ts` | Done |
+| Post renderer (layout/checklist, layout/object, to the Figma spec) | `components/studio/post.tsx` | Done |
+| Studio screen | `components/studio/studio-screen.tsx` | Done |
+| Post store (recent posts, check runs) | `lib/db/posts.ts` | Done |
+| Quality data and screen | `app/api/quality/route.ts`, `components/quality/quality-screen.tsx` | Done |
+| Post fonts (Marcellus, Inter, Instrument Serif; self-hosted for the PNG) | `public/fonts/post/` | Done |
 | Website mode: LinkedIn banner, Country launch | to do | Step 4 |
 | Event speaker, model review | to do | Stretch |
 
@@ -74,3 +84,17 @@ The older rows are the history.
 - Call Gemini only on a user action. No loops.
 - On a 503, retry once with the fallback model from `lib/config/models.ts`.
 - Log every call in `model_calls` (model, prompt, settings, text output). Never log image data.
+
+## Studio checks
+
+| Check | Rule | Source |
+|---|---|---|
+| Word rules | No "maid", "sorted", "Sorter", "insured" | Voice > Word rules |
+| No em dashes | Use a full stop or a colon | Voice > Word rules |
+| Approved claims only | No "the safest", "100%", guarantees, money amounts, discounts, training days | Voice > Claims not allowed |
+| Figma limits | Characters, words and rows per slot | Component descriptions |
+| CTA | "getsoorted.com" only, no verb | post/cta |
+| Highlight | Max 1, on the answer, never on the question | Voice > Rules > Highlights |
+| Contrast | Text against the background, WCAG ratio, min 4.5:1 | Colors > Contrast pairs |
+| Images | Approved object from Figma; no AI people | Assets rules |
+| Brand type | Marcellus and Inter only | Typography |
