@@ -44,7 +44,7 @@ All doors are read live from ClickHouse. A rule changed in Review or Figma reach
 
 | Studio | Qontext templates | Without / With |
 |---|---|---|
-| ![Studio: a getSoorted post, 9 of 9 checks](docs/studio.png) | ![Qontext: Country launch, 7 of 7 checks](docs/qontext.png) | _[screenshot]_ |
+| ![Studio: a getSoorted post, 9 of 9 checks](docs/studio.png) | ![Qontext: Country launch, 7 of 7 checks](docs/qontext.png) | ![Without the Hub 0/5, with the Hub 5/5](docs/without-with.png) |
 
 ## Partner technologies
 
