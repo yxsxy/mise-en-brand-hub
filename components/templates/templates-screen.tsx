@@ -1,16 +1,21 @@
 "use client";
 // Feature: Templates screen (Studio for website-mode brands, for example Qontext).
-// 1. Pick a template: LinkedIn banner or Country launch. Event speaker is shown as "next".
-// 2. Edit every text field before render (tagline, country). Limits are shown live.
-// 3. "Make image": Gemini makes the image, then reviews it for people and text.
+// 1. Pick a template: LinkedIn banner, Country launch or Event speaker.
+// 2. Edit every text field before render. Limits are shown live.
+// 3. T1/T2 "Make image": Gemini makes the image, then reviews it for people and text.
+//    T3: upload a photo per speaker. Gemini only edits it (white background, black and
+//    white), the browser cuts it out. Photos stay in the browser and are never saved.
 // 4. The checks run; Export PNG works only when every check passes.
 // Each run and each export is saved to ClickHouse.
 import { useEffect, useRef, useState } from "react";
 import { Icon } from "../icons";
 import { PageHeader } from "../page-header";
 import { TemplateArt } from "./template-art";
-import { LIMITS, TEMPLATES, type Fields, type TemplateContext, type TemplateId } from "@/lib/templates/spec";
+import { LIMITS, MAX_SPEAKERS, TEMPLATES, type Fields, type TemplateContext, type TemplateId } from "@/lib/templates/spec";
 import { runTemplateChecks, scoreOf, type ImageReview } from "@/lib/templates/checks";
+import { cutOut, greyOnly, shrinkPhoto } from "@/lib/templates/photo";
+
+type Photo = { raw?: string; art?: string; cutout: boolean; busy: boolean; error?: string };
 
 async function post(url: string, body: unknown) {
   const res = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
@@ -23,7 +28,19 @@ export function TemplatesScreen() {
   const [ctx, setCtx] = useState<TemplateContext | null>(null);
   const [error, setError] = useState("");
   const [tpl, setTpl] = useState<TemplateId>("t1");
-  const [fields, setFields] = useState<Fields>({ tagline: "", country: "France" });
+  const [fields, setFields] = useState<Fields>({
+    tagline: "",
+    country: "France",
+    event: "Big Berlin Hack",
+    date: "29 Nov 2026",
+    time: "14:00",
+    venue: "Berlin",
+    title: "",
+    speakers: [{ name: "", role: "" }],
+  });
+  const [photos, setPhotos] = useState<Photo[]>([{ cutout: false, busy: false }]);
+  const photoInput = useRef<HTMLInputElement>(null);
+  const photoSlot = useRef(0);
   const [image, setImage] = useState<Record<string, string>>({});
   const [review, setReview] = useState<Record<string, ImageReview>>({});
   const [busy, setBusy] = useState(false);
@@ -59,7 +76,13 @@ export function TemplatesScreen() {
       .then((j) => {
         if (!j.ok || !j.context) throw new Error(j.error ?? "No brand yet.");
         setCtx(j.context);
-        setFields((f) => ({ ...f, tagline: j.context.taglines[0] ?? "" }));
+        const t: string[] = j.context.taglines;
+        setFields((f) => ({
+          ...f,
+          tagline: t[0] ?? "",
+          title: t.find((x) => x.length >= 20 && x.length <= LIMITS.title) ?? "",
+          speakers: [{ name: "", role: `Founder, ${j.context.brandName}` }],
+        }));
       })
       .catch((e) => setError(String(e.message ?? e)));
   }, []);
@@ -74,7 +97,48 @@ export function TemplatesScreen() {
   }
 
   const spec = TEMPLATES.find((t) => t.id === tpl)!;
-  const checks = runTemplateChecks(tpl, fields, { brandName: ctx.brandName, hasLogo: Boolean(ctx.logo), review: review[tpl] ?? null });
+  const photoStates = photos.map((p) => ({ uploaded: Boolean(p.raw), cutout: p.cutout && Boolean(p.art) }));
+  const checks = runTemplateChecks(tpl, fields, { brandName: ctx.brandName, hasLogo: Boolean(ctx.logo), review: review[tpl] ?? null, photos: photoStates });
+  const speakers = fields.speakers ?? [];
+  const setSpeaker = (i: number, key: "name" | "role", v: string) => setFields((f) => ({ ...f, speakers: (f.speakers ?? []).map((s, j) => (j === i ? { ...s, [key]: v } : s)) }));
+  const setPhoto = (i: number, p: Partial<Photo>) => setPhotos((list) => list.map((x, j) => (j === i ? { ...x, ...p } : x)));
+
+  function addSpeaker() {
+    if (speakers.length >= MAX_SPEAKERS) return;
+    setFields((f) => ({ ...f, speakers: [...(f.speakers ?? []), { name: "", role: `Founder, ${ctx!.brandName}` }] }));
+    setPhotos((list) => [...list, { cutout: false, busy: false }]);
+  }
+
+  function removeSpeaker(i: number) {
+    setFields((f) => ({ ...f, speakers: (f.speakers ?? []).filter((_, j) => j !== i) }));
+    setPhotos((list) => list.filter((_, j) => j !== i));
+  }
+
+  // Gemini edits the upload (white background, black and white). The browser cuts it out.
+  // If the edit fails, the photo is still made black and white, but the style check fails.
+  async function processPhoto(i: number, raw: string) {
+    setPhoto(i, { raw, busy: true, error: undefined, art: undefined, cutout: false });
+    try {
+      const res = await post("/api/templates/photo", { dataUrl: raw });
+      const art = await cutOut(res.image);
+      setPhoto(i, { art, cutout: true, busy: false });
+      say("Photo ready: background removed, black and white.");
+    } catch (e) {
+      const msg = e instanceof Error ? e.message : String(e);
+      setPhoto(i, { art: await greyOnly(raw).catch(() => raw), cutout: false, busy: false, error: msg });
+      say(`Background removal failed. ${msg}`);
+    }
+  }
+
+  async function pickPhoto(file?: File) {
+    if (!file) return;
+    const i = photoSlot.current;
+    try {
+      await processPhoto(i, await shrinkPhoto(file));
+    } catch (e) {
+      say(e instanceof Error ? e.message : String(e));
+    }
+  }
   const passed = checks.filter((c) => c.pass).length;
   const canExport = passed === checks.length;
 
@@ -104,6 +168,7 @@ export function TemplatesScreen() {
       const a = document.createElement("a");
       a.href = url;
       a.download = `${ctx!.brandId}-${spec.name.toLowerCase().replace(/\s+/g, "-")}${tpl === "t2" ? `-${(fields.country ?? "").toLowerCase()}` : ""}.png`;
+      // Speaker photos are drawn into the PNG only. They are not sent to the server.
       a.click();
       const saved = await post("/api/templates/save", { requestId: requestId[tpl], template: tpl, fields, checks, exported: true });
       setRequestId((m) => ({ ...m, [tpl]: saved.requestId }));
@@ -153,7 +218,76 @@ export function TemplatesScreen() {
                 </div>
               </div>
 
-              {tpl === "t1" ? (
+              {tpl === "t3" ? (
+                <>
+                  <Field label="Event" value={fields.event ?? ""} max={LIMITS.event} onChange={(v) => setFields((f) => ({ ...f, event: v }))} />
+                  <div className="grid grid-cols-2 gap-3">
+                    <Field label="Date" value={fields.date ?? ""} max={LIMITS.date} onChange={(v) => setFields((f) => ({ ...f, date: v }))} />
+                    <Field label="Time" value={fields.time ?? ""} max={LIMITS.time} onChange={(v) => setFields((f) => ({ ...f, time: v }))} />
+                  </div>
+                  <Field label="Venue" value={fields.venue ?? ""} max={LIMITS.venue} onChange={(v) => setFields((f) => ({ ...f, venue: v }))} />
+                  <Field label="Session title" value={fields.title ?? ""} max={LIMITS.title} onChange={(v) => setFields((f) => ({ ...f, title: v }))} />
+                  <div>
+                    <p className="mb-1 font-medium">Speakers</p>
+                    <p className="mb-2 text-[12.5px] text-mute">Upload a real photo for each speaker. Gemini only removes the background and makes it black and white. It never makes a person. Photos stay in this browser.</p>
+                    <div className="flex flex-col gap-3">
+                      {speakers.map((s, i) => {
+                        const p = photos[i] ?? { cutout: false, busy: false };
+                        return (
+                          <div key={i} className="rounded-xl border border-line p-3">
+                            <div className="flex items-start gap-3">
+                              <button
+                                onClick={() => {
+                                  photoSlot.current = i;
+                                  photoInput.current?.click();
+                                }}
+                                disabled={p.busy}
+                                className="grid size-16 shrink-0 place-items-center overflow-hidden rounded-lg border border-line bg-hover text-[11px] text-mute"
+                                aria-label={p.raw ? `Replace photo of speaker ${i + 1}` : `Upload photo of speaker ${i + 1}`}
+                              >
+                                {p.art ? (
+                                  // eslint-disable-next-line @next/next/no-img-element
+                                  <img src={p.art} alt="" className="h-full w-full object-contain" />
+                                ) : p.busy ? (
+                                  "Working…"
+                                ) : (
+                                  <Icon name="plus" />
+                                )}
+                              </button>
+                              <div className="flex min-w-0 flex-1 flex-col gap-2">
+                                <input value={s.name} onChange={(e) => setSpeaker(i, "name", e.target.value)} placeholder="Name" aria-label={`Speaker ${i + 1} name`} className="w-full rounded-lg border border-line bg-pane px-3 py-1.5 text-base sm:text-sm" />
+                                <input value={s.role} onChange={(e) => setSpeaker(i, "role", e.target.value)} placeholder="Role" aria-label={`Speaker ${i + 1} role`} className="w-full rounded-lg border border-line bg-pane px-3 py-1.5 text-base sm:text-sm" />
+                              </div>
+                            </div>
+                            <div className="mt-2 flex flex-wrap items-center gap-2 text-[12.5px]">
+                              <span className={p.busy ? "text-ai" : p.cutout ? "text-ok" : p.error ? "text-bad" : "text-faint"}>
+                                {p.busy ? "Removing the background… 10 to 30 s" : p.cutout ? "Cut-out ready" : p.error ? "Cut-out failed" : "No photo yet"}
+                              </span>
+                              <span className="flex-1" />
+                              {p.raw && !p.busy && !p.cutout && (
+                                <button onClick={() => processPhoto(i, p.raw!)} className="rounded-lg border border-line bg-pane px-2.5 py-1 font-medium hover:bg-hover">
+                                  Retry
+                                </button>
+                              )}
+                              {speakers.length > 1 && (
+                                <button onClick={() => removeSpeaker(i)} disabled={p.busy} className="rounded-lg px-2.5 py-1 text-mute hover:bg-hover">
+                                  Remove
+                                </button>
+                              )}
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+                    {speakers.length < MAX_SPEAKERS && (
+                      <button onClick={addSpeaker} className="mt-2 rounded-lg border border-line bg-pane px-3 py-1.5 font-medium hover:bg-hover">
+                        Add a speaker
+                      </button>
+                    )}
+                    <input ref={photoInput} type="file" accept="image/png,image/jpeg,image/webp" className="hidden" onChange={(e) => { pickPhoto(e.target.files?.[0]); e.target.value = ""; }} />
+                  </div>
+                </>
+              ) : tpl === "t1" ? (
                 <Field label="Tagline" value={fields.tagline ?? ""} max={LIMITS.tagline} onChange={(v) => setFields((f) => ({ ...f, tagline: v }))}>
                   {ctx.taglines.length > 0 && (
                     <div className="mt-2 flex flex-wrap gap-1.5">
@@ -171,18 +305,22 @@ export function TemplatesScreen() {
                 </Field>
               )}
 
-              <button onClick={makeImage} disabled={busy} className="flex items-center justify-center gap-2 rounded-lg bg-gradient-to-r from-primary to-ai px-3 py-2.5 font-medium text-white disabled:opacity-50">
-                <Icon name="sparkle" />
-                {busy ? "Making and reviewing the image…" : image[tpl] ? "Make a new image" : "Make image"}
-              </button>
-              {busy && <p className="text-[12.5px] text-faint">Gemini makes the image, then checks it for people and text. This can take 20 to 40 s.</p>}
+              {tpl !== "t3" && (
+                <>
+                  <button onClick={makeImage} disabled={busy} className="flex items-center justify-center gap-2 rounded-lg bg-gradient-to-r from-primary to-ai px-3 py-2.5 font-medium text-white disabled:opacity-50">
+                    <Icon name="sparkle" />
+                    {busy ? "Making and reviewing the image…" : image[tpl] ? "Make a new image" : "Make image"}
+                  </button>
+                  {busy && <p className="text-[12.5px] text-faint">Gemini makes the image, then checks it for people and text. This can take 20 to 40 s.</p>}
+                </>
+              )}
             </div>
 
             <div className="min-w-0 flex-1">
               <Scaled w={spec.size[0]} h={spec.size[1]}>
-                <TemplateArt template={tpl} fields={fields} image={image[tpl]} logo={ctx.logo} ink={ctx.ink} brandName={ctx.brandName} />
+                <TemplateArt template={tpl} fields={fields} image={image[tpl]} logo={ctx.logo} ink={ctx.ink} brandName={ctx.brandName} paper={ctx.paper} accent={ctx.accent} photos={photos.map((p) => p.art)} />
               </Scaled>
-              {!image[tpl] && <p className="mt-2 text-center text-[12.5px] text-faint">The image appears after "Make image".</p>}
+              {!image[tpl] && tpl !== "t3" && <p className="mt-2 text-center text-[12.5px] text-faint">The image appears after "Make image".</p>}
               <div className="mt-4 rounded-xl border border-line">
                 <div className="flex items-baseline gap-2.5 border-b border-line-2 px-5 py-3">
                   <b className="text-2xl font-medium tracking-tight">{scoreOf(checks)}</b>
@@ -212,7 +350,7 @@ export function TemplatesScreen() {
       </section>
 
       <div aria-hidden="true" style={{ position: "fixed", left: -20000, top: 0, pointerEvents: "none" }}>
-        <TemplateArt ref={exportRef} template={tpl} fields={fields} image={image[tpl]} logo={ctx.logo} ink={ctx.ink} brandName={ctx.brandName} />
+        <TemplateArt ref={exportRef} template={tpl} fields={fields} image={image[tpl]} logo={ctx.logo} ink={ctx.ink} brandName={ctx.brandName} paper={ctx.paper} accent={ctx.accent} photos={photos.map((p) => p.art)} />
       </div>
       {toast && (
         <div role="status" className="fixed bottom-5 left-1/2 z-50 -translate-x-1/2 rounded-xl bg-ink px-4 py-2.5 text-white shadow-lg">

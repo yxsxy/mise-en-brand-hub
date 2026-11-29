@@ -56,7 +56,8 @@ The Hub turns a brand into a living system. People shape it, and agents use it. 
 | Template runs saved to ClickHouse | `app/api/templates/save/route.ts` | Done |
 | Template renderers (T1 LinkedIn banner, T2 Country launch) | `components/templates/template-art.tsx` | Done |
 | Templates screen | `components/templates/templates-screen.tsx` | Done |
-| T3 Event speaker, model review against 10/10 examples | to do | Stretch |
+| T3 Event speaker (uploads only; Gemini edits the photo, the browser cuts it out) | done | Stretch |
+| Model review against 10/10 examples | to do | Stretch |
 
 ## Data rule
 

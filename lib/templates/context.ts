@@ -17,5 +17,8 @@ export async function templateContext(): Promise<(TemplateContext & { mode: stri
   const logoItem = items.find((i) => i.category === "logo");
   const logo = (logoItem?.meta.dataUrl as string) || (logoItem?.meta.url as string) || undefined;
   const ink = [...colors].sort((a, b) => contrast(b.hex, "#FFFFFF") - contrast(a.hex, "#FFFFFF"))[0]?.hex ?? "#111111";
-  return { mode: brand.mode, brandId: brand.brand_id, brandName: brand.name, approved: brand.status === "approved", colors, taglines, logo, logoItemId: logoItem?.item_id, ink };
+  const byContrast = [...colors].sort((a, b) => contrast(a.hex, "#FFFFFF") - contrast(b.hex, "#FFFFFF"));
+  const paper = colors.find((c) => /section|surface|subtle/i.test(c.name))?.hex ?? byContrast[0]?.hex ?? "#F6F6F4";
+  const accent = colors.find((c) => /accent|primary|brand/i.test(c.name))?.hex ?? "#0099FF";
+  return { paper, accent, mode: brand.mode, brandId: brand.brand_id, brandName: brand.name, approved: brand.status === "approved", colors, taglines, logo, logoItemId: logoItem?.item_id, ink };
 }

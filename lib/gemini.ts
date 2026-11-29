@@ -100,15 +100,19 @@ export async function generateText(opts: {
 }
 
 // Generate one image. Returns a data URL. The log keeps the prompt, never the image.
-export async function generateImage(opts: { feature: string; prompt: string; aspectRatio: string }): Promise<{ dataUrl: string; model: string }> {
+// With opts.image (a data URL), Gemini edits that image instead (speaker photos).
+export async function generateImage(opts: { feature: string; prompt: string; aspectRatio?: string; image?: string }): Promise<{ dataUrl: string; model: string }> {
+  const input = opts.image?.match(/^data:([^;]+);base64,(.+)$/);
+  if (opts.image && !input) throw new Error("Not an image.");
+  const parts: Part[] = input ? [{ inlineData: { mimeType: input[1], data: input[2] } }, { text: opts.prompt }] : [{ text: opts.prompt }];
   const started = Date.now();
   const models = [MODELS.image, MODELS.imageFallback];
   let lastError = "";
   for (let i = 0; i < models.length; i++) {
     const model = models[i];
-    for (const withRatio of [true, false]) {
+    for (const withRatio of opts.aspectRatio ? [true, false] : [false]) {
       const body = {
-        contents: [{ role: "user", parts: [{ text: opts.prompt }] }],
+        contents: [{ role: "user", parts }],
         generationConfig: { responseModalities: ["IMAGE"], ...(withRatio ? { imageConfig: { aspectRatio: opts.aspectRatio } } : {}) },
       };
       try {
@@ -124,7 +128,7 @@ export async function generateImage(opts: { feature: string; prompt: string; asp
           lastError = "The model returned no image.";
           break;
         }
-        await logCall({ feature: opts.feature, model, prompt: opts.prompt, settings: { aspectRatio: withRatio ? opts.aspectRatio : "default" }, output: "[image]", status: i === 0 ? "ok" : "fallback", latency_ms: Date.now() - started });
+        await logCall({ feature: opts.feature, model, prompt: opts.prompt, settings: { aspectRatio: withRatio ? opts.aspectRatio : "default", edit: Boolean(input) }, output: "[image]", status: i === 0 ? "ok" : "fallback", latency_ms: Date.now() - started });
         return { dataUrl: `data:${part.inlineData.mimeType};base64,${part.inlineData.data}`, model };
       } catch (err) {
         lastError = messageOf(err);
@@ -132,7 +136,7 @@ export async function generateImage(opts: { feature: string; prompt: string; asp
       }
     }
   }
-  await logCall({ feature: opts.feature, model: models.join(" > "), prompt: opts.prompt, settings: { aspectRatio: opts.aspectRatio }, output: "", status: "error", error: lastError, latency_ms: Date.now() - started });
+  await logCall({ feature: opts.feature, model: models.join(" > "), prompt: opts.prompt, settings: { aspectRatio: opts.aspectRatio ?? "default", edit: Boolean(input) }, output: "", status: "error", error: lastError, latency_ms: Date.now() - started });
   throw new Error(`Gemini image: ${lastError}`);
 }
 
