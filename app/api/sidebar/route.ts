@@ -3,6 +3,7 @@
 import { latestItems } from "@/lib/db/brand";
 import { currentBrand } from "@/lib/current-brand";
 import { recentPosts } from "@/lib/db/posts";
+import { listGaps } from "@/lib/db/gaps";
 import { fail, json } from "@/lib/api/respond";
 
 export const runtime = "nodejs";
@@ -15,7 +16,7 @@ export async function GET() {
     if (!brand) {
       return json({ ok: true, needs: [{ title: "Connect a source", sub: "Setup 0 of 5", href: "/", kind: "next" }], recents: [], openCount: 0 });
     }
-    const [items, posts] = await Promise.all([latestItems(brand.brand_id), recentPosts(brand.brand_id, 8)]);
+    const [items, posts, gaps] = await Promise.all([latestItems(brand.brand_id), recentPosts(brand.brand_id, 8), listGaps(brand.brand_id).catch(() => [])]);
     const open = items.filter((i) => i.review_state !== "confirmed");
     const steps = [true, open.length === 0, brand.status === "approved", posts.length > 0, posts.some((p) => p.status === "exported")];
     const labels = ["Connect a source", "Review items", "Approve brand", "Make a first post", "Export the post"];
@@ -29,6 +30,8 @@ export async function GET() {
     for (const p of posts.filter((x) => x.score < 100).slice(0, 2)) {
       needs.push({ title: `Fix "${p.title}"`, sub: `${p.score} · checks failed`, href: `/studio?post=${p.request_id}`, kind: "warn" });
     }
+    const openGaps = gaps.filter((g) => g.status === "open");
+    if (openGaps.length) needs.push({ title: `${openGaps.length} format${openGaps.length > 1 ? "s" : ""} with no template`, sub: `Gap inbox · ${openGaps[0].format}`, href: "/quality?tab=gaps", kind: "warn" });
     const recents = posts.map((p) => ({ title: p.title, href: `/studio?post=${p.request_id}`, score: p.score }));
     return json({ ok: true, needs, recents, openCount: open.length, brand: { id: brand.brand_id, name: brand.name, status: brand.status } });
   } catch (err) {

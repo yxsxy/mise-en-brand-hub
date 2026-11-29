@@ -1,4 +1,5 @@
 // Feature: ClickHouse tables.
+import { gapsSql } from "./gaps";
 // The data model fits a 2-person startup and a large company: one brand has many
 // items, and every item keeps its full history.
 //
@@ -111,6 +112,10 @@ export function schemaStatements(db: string): { name: string; sql: string }[] {
     {
       name: "compare_runs",
       sql: compareRunsSql(db),
+    },
+    {
+      name: "gaps",
+      sql: gapsSql(db),
     },
     {
       name: "cache",

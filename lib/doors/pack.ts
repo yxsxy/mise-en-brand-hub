@@ -9,6 +9,8 @@ import { latestBrand, latestItems, type Item } from "../db/brand";
 import { studioContext } from "../studio/context";
 import { BANNED, NOT_ALLOWED, runChecks, scoreOf } from "../studio/checks";
 import type { ObjectSlots, StudioContext } from "../studio/spec";
+import { generateJson } from "../gemini";
+import { addGap, type Gap } from "../db/gaps";
 
 export const DEFAULT_BRAND = "getsoorted";
 
@@ -138,7 +140,9 @@ export function getBrandContext(p: Pack, task: string) {
       formats: available,
       examples: (r.examples ?? []).slice(0, 2),
       ...(asked && !asked.available ? { warning: `${asked.pillar} has no 10/10 example yet. Do not make it.` } : {}),
-      ...(/carousel|reel|story|video/.test(t) ? { gap: "This format has no template in the brand yet. Make a draft, mark it as 'no template' and ask a designer." } : {}),
+      ...(/carousel|reel|story|video|linkedin|banner|flyer|deck|slide/.test(t)
+        ? { gap: "This format may have no template in the brand yet. Make a text draft, mark it 'no template', and call report_gap so a designer adds the template." }
+        : {}),
     });
   }
   if (wantsVisual || !wantsPost) Object.assign(parts, { colors: r.colors, typography: r.typography });
@@ -164,4 +168,23 @@ export function checkOutput(p: Pack, post: { headline?: string; highlight?: stri
   };
   const checks = runChecks(slots, "Base", p.ctx.limits);
   return { brand: p.name, pass: checks.every((c) => c.pass), score: scoreOf(checks), checks };
+}
+
+// Gap loop: a request for a format with no template. The Hub writes a text draft in the
+// brand voice, marks it "no template", and files the request in the Gap inbox.
+export async function draftGap(p: Pack, request: string, source: "studio" | "agent", draft?: string, format?: string): Promise<Gap> {
+  let d = (draft ?? "").trim();
+  let f = (format ?? "").trim();
+  if (!d) {
+    const ctx = getBrandContext(p, request);
+    const out = await generateJson<{ format?: string; draft?: string }>({
+      feature: "gap_draft",
+      system: `You write for the brand ${p.name}. Follow the brand rules exactly. Plain, warm, simple English. No em dashes. No hashtags. No emojis. Answer with JSON only.`,
+      prompt: `Brand rules:\n${JSON.stringify(ctx)}\n\nRequest: ${request}\n\nThe brand has no template for this format yet. Write a short text draft only (no design). JSON: {"format": "the format asked for, in 2 to 4 words", "draft": "the text draft"}`,
+      json: true,
+    });
+    d = String(out.draft ?? "").trim();
+    f = f || String(out.format ?? "").trim();
+  }
+  return addGap({ brand_id: p.brandId, request: request.slice(0, 300), format: (f || "Unknown format").slice(0, 60), source, draft: d.slice(0, 2000) });
 }

@@ -3,8 +3,9 @@
 // Tools:
 //   get_brand_context(task)  only the parts of the brand that the task needs
 //   check_output(post)       the same code checks the Studio runs before export
-// Read only: it never changes the brand. Default brand: getsoorted.
-import { checkOutput, getBrandContext, loadPack } from "@/lib/doors/pack";
+//   report_gap(request)      a format with no template: files it in the Gap inbox
+// It never changes the brand rules. report_gap only adds a request for a designer. Default brand: getsoorted.
+import { checkOutput, draftGap, getBrandContext, loadPack } from "@/lib/doors/pack";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -42,6 +43,22 @@ const TOOLS = [
     },
     annotations: { readOnlyHint: true },
   },
+  {
+    name: "report_gap",
+    title: "Report a missing template",
+    description:
+      "Call this when you are asked for a format the brand has no template for (for example a LinkedIn carousel). It files the request in the Hub's Gap inbox for a designer. Send your text draft too, if you made one.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        request: { type: "string", description: "What was asked for." },
+        format: { type: "string", description: "The missing format, in 2 to 4 words." },
+        draft: { type: "string", description: "Your text draft, if any." },
+      },
+      required: ["request"],
+    },
+    annotations: { readOnlyHint: false, destructiveHint: false },
+  },
 ];
 
 type Rpc = { jsonrpc: "2.0"; id?: string | number | null; method: string; params?: Record<string, unknown> };
@@ -76,6 +93,10 @@ async function handle(msg: Rpc, brand: string | undefined) {
         const data = checkOutput(pack, args);
         const summary = data.pass ? "All checks pass." : `Failed: ${data.checks.filter((c) => !c.pass).map((c) => `${c.name} (${c.detail})`).join("; ")}`;
         return ok(msg.id, { content: [{ type: "text", text: `${summary}\n\n${JSON.stringify(data, null, 2)}` }], structuredContent: data });
+      }
+      if (name === "report_gap") {
+        const gap = await draftGap(pack, String(args.request ?? "").trim() || "Unknown request", "agent", args.draft, args.format);
+        return ok(msg.id, { content: [{ type: "text", text: `Filed in the Gap inbox of ${pack.name} as "${gap.format}". A designer will add the template.` }] });
       }
       return err(msg.id, -32602, `Unknown tool: ${name}`);
     }

@@ -120,8 +120,34 @@ export function StudioScreen() {
     scroller.current?.scrollTo({ top: scroller.current.scrollHeight, behavior: "smooth" });
   }, [msgs, step]);
 
+  // Gap loop: a format with no template still gets a text draft in the brand voice. The
+  // request goes into the Gap inbox (Quality → Gaps) so a designer can add the template.
+  const [gapBusy, setGapBusy] = useState(false);
+  async function gap(request: string) {
+    if (gapBusy) return;
+    setGapBusy(true);
+    add({ role: "user", text: request });
+    add({ role: "agent", text: "There is no template for this yet. I write a text draft in the brand voice and tell a designer…" });
+    const t0 = performance.now();
+    try {
+      const res = await fetch("/api/gaps", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ request }) });
+      const j = await res.json().catch(() => ({ ok: false, error: `HTTP ${res.status}` }));
+      if (!j.ok) throw new Error(j.error);
+      add({
+        role: "agent",
+        text: `Draft (no template, ${j.gap.format}):\n\n${j.gap.draft}\n\nI added "${j.gap.format}" to the Gap inbox. When a designer adds a template and a 10/10 example in Figma, it shows up here as a format.`,
+        took: (performance.now() - t0) / 1000,
+      });
+      window.dispatchEvent(new Event("hub:refresh"));
+    } catch (e) {
+      add({ role: "agent", text: e instanceof Error ? e.message : String(e) });
+    } finally {
+      setGapBusy(false);
+    }
+  }
+
   function pick(f: Format) {
-    if (!f.available) return;
+    if (!f.available) return gap(`${f.pillar} post (${LAYOUT_LABEL[f.layout] ?? f.layout})`);
     setFormat(f);
     add({ role: "user", text: f.pillar });
     add({ role: "agent", text: `${f.pillar} uses ${LAYOUT_LABEL[f.layout] ?? f.layout}. Which version? You can also type what the post is about first.` });
@@ -186,9 +212,7 @@ export function StudioScreen() {
     if (step === "pick") {
       const f = ctx?.formats.find((x) => x.available && v.toLowerCase().includes(x.pillar.toLowerCase()));
       if (f) return pick(f);
-      add({ role: "user", text: v });
-      add({ role: "agent", text: "Pick one of the formats above first. I can only make formats with a 10/10 example in Figma." });
-      return;
+      return gap(v);
     }
     if (step === "version") {
       setBrief(v);
@@ -289,8 +313,8 @@ export function StudioScreen() {
                     <button
                       key={f.pillar + f.layout}
                       onClick={() => pick(f)}
-                      disabled={!f.available}
-                      className={`flex items-center gap-3 rounded-[10px] px-3 py-2.5 text-left ${f.available ? "hover:bg-hover" : "cursor-not-allowed opacity-50"}`}
+                      disabled={gapBusy}
+                      className={`flex items-center gap-3 rounded-[10px] px-3 py-2.5 text-left hover:bg-hover ${f.available ? "" : "opacity-50"}`}
                     >
                       <span className="grid size-8 shrink-0 place-items-center rounded-[9px] border border-line bg-pane text-sub">
                         <Icon name={PILLAR_ICON[f.pillar] ?? "fileText"} />
@@ -299,7 +323,7 @@ export function StudioScreen() {
                         <span className="block font-medium">
                           {f.pillar} <span className="font-normal text-mute">· {LAYOUT_LABEL[f.layout] ?? f.layout}</span>
                         </span>
-                        <span className="block text-[13px] text-mute">{f.available ? `Based on your 10/10 ${f.pillar} example` : f.reason}</span>
+                        <span className="block text-[13px] text-mute">{f.available ? `Based on your 10/10 ${f.pillar} example` : `${f.reason} Tap for a draft and a request to a designer.`}</span>
                       </span>
                     </button>
                   ))}
@@ -372,7 +396,7 @@ export function StudioScreen() {
             }}
             rows={2}
             placeholder={
-              step === "ready" ? "Ask for a change, for example: a shorter body" : step === "version" ? "Optional: what is the post about?" : "Ask anything for getSoorted posts"
+              step === "ready" ? "Ask for a change, for example: a shorter body" : step === "version" ? "Optional: what is the post about?" : "Pick a format, or ask for one we have no template for yet"
             }
             className="w-full resize-none bg-transparent text-base outline-none sm:text-sm"
             aria-label="Message"

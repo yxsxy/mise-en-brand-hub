@@ -64,6 +64,7 @@ The Hub turns a brand into a living system. People shape it, and agents use it. 
 | Brand files for agents | `app/api/doors/[file]/route.ts` | Done |
 | MCP server (get_brand_context, check_output; read only, no SDK) | `app/api/mcp/route.ts` | Done |
 | Agents screen ("Use this brand in any agent") | `app/(hub)/agents/page.tsx`, `components/agents/agents-screen.tsx` | Done |
+| Gap loop: text draft for a format with no template, Gap inbox, MCP report_gap | `lib/db/gaps.ts`, `app/api/gaps/route.ts`, `components/quality/gaps.tsx`, Studio pick step | Done |
 | Model review against 10/10 examples | Not built | Stretch, cut |
 
 ## Data rule
