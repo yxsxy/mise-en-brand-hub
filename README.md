@@ -8,7 +8,7 @@ Give it a Figma file or a website. It finds the brand, you decide what is right,
 Inspired by Paul Jun's "Brand as Software" essay (Ramp).
 
 - **Live app:** https://mise-en-brand-hub.vercel.app
-- **Demo video:** _[link added before submission]_
+- **Demo video:** https://www.loom.com/share/a0ca7487acba404e827fa4989380a19d
 - **Repo:** https://github.com/yxsxy/mise-en-brand-hub
 
 ## Test inputs
