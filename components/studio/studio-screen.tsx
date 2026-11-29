@@ -147,7 +147,10 @@ export function StudioScreen() {
   }
 
   function pick(f: Format) {
-    if (!f.available) return gap(`${f.pillar} post (${LAYOUT_LABEL[f.layout] ?? f.layout})`);
+    if (!f.available) {
+      const layout = LAYOUT_LABEL[f.layout] ?? f.layout;
+      return gap(layout ? `${f.pillar} post (${layout})` : `${f.pillar} post`);
+    }
     setFormat(f);
     add({ role: "user", text: f.pillar });
     add({ role: "agent", text: `${f.pillar} uses ${LAYOUT_LABEL[f.layout] ?? f.layout}. Which version? You can also type what the post is about first.` });
