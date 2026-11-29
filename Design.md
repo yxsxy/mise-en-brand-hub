@@ -38,7 +38,8 @@ The Hub turns a brand into a living system. People shape it, and agents use it. 
 | Studio spec (layouts, slots, limits, backgrounds) | `lib/studio/spec.ts` | Done |
 | Post checks (9 code checks, shared by server and browser) | `lib/studio/checks.ts` | Done |
 | Studio context (formats from 10/10 examples, variants, limits, assets) | `lib/studio/context.ts` | Done |
-| Write or change a post (Gemini, one auto-fix pass, saved to ClickHouse) | `app/api/studio/draft/route.ts` | Done |
+| Write a post (shared by the Studio and the Without / With test; one auto-fix pass) | `lib/studio/write.ts` | Done |
+| Write or change a post (saved to ClickHouse) | `app/api/studio/draft/route.ts` | Done |
 | Open a past post | `app/api/studio/post/route.ts` | Done |
 | Record an export | `app/api/studio/export/route.ts` | Done |
 | Figma image proxy (logo SVG, object PNG) | `app/api/figma/image/route.ts` | Done |
@@ -54,11 +55,12 @@ The Hub turns a brand into a living system. People shape it, and agents use it. 
 | Templates spec, checks, context | `lib/templates/` | Done |
 | Template image (generate + review for people and text) | `app/api/templates/image/route.ts` | Done |
 | Template runs saved to ClickHouse | `app/api/templates/save/route.ts` | Done |
-| Template renderers (T1 LinkedIn banner, T2 Country launch) | `components/templates/template-art.tsx` | Done |
+| Template renderers (T1 LinkedIn banner, T2 Country launch, T3 Event speaker) | `components/templates/template-art.tsx` | Done |
 | Templates screen | `components/templates/templates-screen.tsx` | Done |
-| T3 Event speaker (uploads only; Gemini edits the photo, the browser cuts it out) | done | Stretch |
-| Model review against 10/10 examples | to do | Stretch |
-| Quality: "Without / With" test (5 plain Gemini posts vs 5 Hub posts, same 9 checks, saved to compare_runs) | done | Wow |
+| Speaker photo edit (Gemini: white background, black and white; never stored) | `app/api/templates/photo/route.ts` | Done |
+| Speaker photo cut-out (browser canvas, no package) | `lib/templates/photo.ts` | Done |
+| Without / With test (5 plain Gemini posts vs 5 Hub posts, same 9 checks, saved to `compare_runs`) | `app/api/quality/compare/route.ts`, `components/quality/compare.tsx` | Done |
+| Model review against 10/10 examples | Not built | Stretch, cut |
 
 ## Data rule
 
