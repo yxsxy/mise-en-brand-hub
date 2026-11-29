@@ -16,7 +16,7 @@ export async function GET() {
   try {
     const brand = await currentBrand();
     if (!brand) return json({ ok: true, gaps: [] });
-    return json({ ok: true, gaps: await listGaps(brand.brand_id) });
+    return json({ ok: true, brand: brand.name, gaps: await listGaps(brand.brand_id) });
   } catch (err) {
     return fail(err);
   }

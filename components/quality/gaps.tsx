@@ -3,6 +3,7 @@
 // from the Studio or from an outside agent (MCP report_gap), with its text draft. A designer
 // marks a gap done after adding the template and a 10/10 example in Figma.
 import { useEffect, useState } from "react";
+import { PingOwner } from "../ping-owner";
 
 type Gap = { gap_id: string; request: string; format: string; source: string; draft: string; status: string; changed_at: string };
 
@@ -10,6 +11,7 @@ export function GapsTab() {
   const [gaps, setGaps] = useState<Gap[] | null>(null);
   const [error, setError] = useState("");
   const [open, setOpen] = useState<string>("");
+  const [brand, setBrand] = useState("The brand");
 
   const load = () =>
     fetch("/api/gaps", { cache: "no-store" })
@@ -17,6 +19,7 @@ export function GapsTab() {
       .then((j) => {
         if (!j.ok) throw new Error(j.error);
         setGaps(j.gaps);
+        if (j.brand) setBrand(j.brand);
       })
       .catch((e) => setError(String(e.message ?? e)));
 
@@ -65,6 +68,15 @@ export function GapsTab() {
               </button>
             )}
             {open === g.gap_id && <p className="mt-2 whitespace-pre-wrap rounded-lg bg-app px-3 py-2 text-[13px] text-sub">{g.draft}</p>}
+            {g.status === "open" && (
+              <PingOwner
+                area="formats"
+                brand={brand}
+                title={`no template for "${g.format}".`}
+                detail={`Request: "${g.request}". A text draft is ready. Please add the template and a 10/10 example in Figma.`}
+                link={typeof window !== "undefined" ? `${window.location.origin}/quality?tab=gaps` : "/quality?tab=gaps"}
+              />
+            )}
           </div>
         ))}
       </div>

@@ -67,6 +67,7 @@ The Hub turns a brand into a living system. People shape it, and agents use it. 
 | Gap loop: text draft for a format with no template, Gap inbox, MCP report_gap | `lib/db/gaps.ts`, `app/api/gaps/route.ts`, `components/quality/gaps.tsx`, Studio pick step | Done |
 | Agent log (every MCP call, live on the Agents page) | `lib/db/agent-calls.ts`, `app/api/agents/log/route.ts` | Done |
 | Wake the database (sidebar button) | `app/api/wake/route.ts`, `components/sidebar.tsx` | Done |
+| Governance: owners per brand area, "Ping in Slack" preview (no message is sent yet) | `lib/config/owners.ts`, `components/ping-owner.tsx` | Preview |
 | Model review against 10/10 examples | Not built | Stretch, cut |
 
 ## Data rule

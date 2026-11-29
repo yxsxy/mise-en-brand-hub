@@ -26,7 +26,8 @@ Inspired by Paul Jun's "Brand as Software" essay (Ramp).
 4. **Website mode:** paste https://qontext.ai/. Review the drafted brand, upload the logo, approve. Make the LinkedIn banner, the Country launch (France) and the Event speaker card.
 5. **Quality → Without / With:** the same request, 5 posts from plain Gemini and 5 from the Hub, the same 9 checks on all 10.
 6. **Gap loop:** in the Studio, ask for a format with no template, for example "LinkedIn carousel about laundry". The Hub writes a text draft in the brand voice, marks it "no template", and files it in Quality → Gaps for a designer. Outside agents file gaps with the MCP tool `report_gap`.
-7. **Agents:** the brand as software. Copy the MCP URL into Claude (Settings → Connectors → Add custom connector). Ask Claude for a getSoorted post: it calls `get_brand_context`, writes the post, then calls `check_output` and fixes what fails.
+7. **Governance:** each gap has "Ping … in Slack". It routes the issue to the owner of that brand area (Agents → Who owns what) and shows the Slack message. Today it is a preview; sending with the Slack API and a Notion brand changelog come next.
+8. **Agents:** the brand as software. Copy the MCP URL into Claude (Settings → Connectors → Add custom connector). Ask Claude for a getSoorted post: it calls `get_brand_context`, writes the post, then calls `check_output` and fixes what fails.
 
 ## Use the brand in any agent
 
@@ -160,6 +161,7 @@ ClickHouse, database `mise`. Rule: never update a row. Every change is a new row
 
 ## Guardrails
 
+- **Every area has an owner.** Formats → product designer (#design-requests), voice and words → brand designer (#brand), claims → marketing lead (#marketing). See `lib/config/owners.ts`. Pinging is a preview today.
 - **Figma is the source of truth.** The Studio offers only pillars with a 10/10 example. Others are shown but greyed out.
 - Versions come from component variants. Limits come from component descriptions.
 - Every output runs the brand checks. Export works only when every check passes.

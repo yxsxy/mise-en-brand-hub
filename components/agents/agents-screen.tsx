@@ -5,6 +5,7 @@
 import { useEffect, useState } from "react";
 import { Icon } from "../icons";
 import { PageHeader } from "../page-header";
+import { OWNERS } from "@/lib/config/owners";
 
 type Ctx = { brandId: string; brandName: string; approved: boolean };
 type Call = { call_id: string; tool: string; input: string; result: string; passed: number; created_at: string };
@@ -143,6 +144,25 @@ export function AgentsScreen() {
                   </div>
                 </div>
               ))}
+            </div>
+
+            <div className="rounded-xl border border-line bg-pane">
+              <div className="flex items-center gap-2 border-b border-line-2 px-4 py-3 sm:px-5">
+                <p className="font-medium">Who owns what</p>
+                <span className="text-[12.5px] text-mute">When a check fails or a template is missing, the Hub pings the owner where they work.</span>
+              </div>
+              {OWNERS.map((o) => (
+                <div key={o.area} className="flex flex-wrap items-center gap-x-3 gap-y-1 border-b border-line-2 px-4 py-2.5 sm:px-5">
+                  <span className="min-w-[180px] font-medium">{o.label}</span>
+                  <span className="min-w-[140px] text-sub">{o.owner}</span>
+                  <span className="font-mono text-[12.5px] text-mute">Slack {o.slack}</span>
+                  <span className="ml-auto text-[12.5px] text-faint">{o.covers}</span>
+                </div>
+              ))}
+              <div className="flex flex-wrap items-center gap-2 px-4 py-3 sm:px-5">
+                <span className="rounded-full bg-hover px-2 py-0.5 text-[12px] text-mute">Coming next</span>
+                <span className="text-[13px] text-sub">Send pings with the Slack API, take requests from Slack, and write every rule change to a Notion brand changelog.</span>
+              </div>
             </div>
 
             {preview && (
