@@ -25,6 +25,18 @@ Inspired by Paul Jun's "Brand as Software" essay (Ramp).
 3. **Studio:** pick a pillar with a 10/10 example. The Hub writes the post inside the Figma limits, runs 9 checks, and fixes what it can. Export the PNG.
 4. **Website mode:** paste https://qontext.ai/. Review the drafted brand, upload the logo, approve. Make the LinkedIn banner, the Country launch (France) and the Event speaker card.
 5. **Quality → Without / With:** the same request, 5 posts from plain Gemini and 5 from the Hub, the same 9 checks on all 10.
+6. **Agents:** the brand as software. Copy the MCP URL into Claude (Settings → Connectors → Add custom connector). Ask Claude for a getSoorted post: it calls `get_brand_context`, writes the post, then calls `check_output` and fixes what fails.
+
+## Use the brand in any agent
+
+| Door | URL |
+|---|---|
+| MCP server (tools `get_brand_context`, `check_output`) | `https://mise-en-brand-hub.vercel.app/api/mcp?brand=getsoorted` |
+| `agents.md` | `https://mise-en-brand-hub.vercel.app/api/doors/agents.md?brand=getsoorted` |
+| `rules.json` | `https://mise-en-brand-hub.vercel.app/api/doors/rules.json?brand=getsoorted` |
+| `llms.txt` | `https://mise-en-brand-hub.vercel.app/api/doors/llms.txt?brand=getsoorted` |
+
+All doors are read live from ClickHouse. A rule changed in Review or Figma reaches every agent at once. The MCP server is read only: Streamable HTTP, stateless JSON-RPC, no SDK.
 
 ## Screenshots
 
@@ -122,6 +134,8 @@ All routes are in `app/api`. Each file starts with a comment that explains the f
 | `POST /api/templates/save` | Saves a template run and its check results. |
 | `GET /api/quality` | Every check run and post, for the Quality page. |
 | `GET, POST /api/quality/compare` | The Without / With test: 5 plain Gemini posts and 5 Hub posts, the same 9 checks. |
+| `GET /api/doors/{rules.json, agents.md, llms.txt}` | Brand files for agents, made live from the approved brand. |
+| `POST /api/mcp` | MCP server with `get_brand_context(task)` and `check_output(post)`. |
 
 ## Data
 

@@ -16,6 +16,7 @@ const NAV: { href: string; label: string; icon: IconName }[] = [
   { href: "/brand", label: "Brand", icon: "brand" },
   { href: "/studio", label: "Studio", icon: "studio" },
   { href: "/quality", label: "Quality", icon: "quality" },
+  { href: "/agents", label: "Agents", icon: "sparkle" },
 ];
 
 export type NeedsItem = { title: string; sub: string; href: string; kind: "next" | "warn" };

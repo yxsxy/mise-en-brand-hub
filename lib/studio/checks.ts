@@ -15,14 +15,14 @@ import { BACKGROUNDS, type Background, type Limits, type Slots, isChecklist } fr
 
 export type Check = { id: string; name: string; pass: boolean; detail: string };
 
-const BANNED: { re: RegExp; word: string; rule: string }[] = [
+export const BANNED: { re: RegExp; word: string; rule: string }[] = [
   { re: /\bmaids?\b/i, word: "maid", rule: 'Write "helper" or "Soorter".' },
   { re: /\bsorted\b/i, word: "sorted", rule: 'Always "soorted".' },
   { re: /\bsorters?\b/i, word: "Sorter", rule: 'Always "Soorter".' },
   { re: /\binsured\b/i, word: "insured", rule: 'Say "covered".' },
 ];
 
-const NOT_ALLOWED: { re: RegExp; label: string }[] = [
+export const NOT_ALLOWED: { re: RegExp; label: string }[] = [
   { re: /\bsafest\b/i, label: '"the safest"' },
   { re: /100\s*%/, label: '"100%"' },
   { re: /\bthe best\b/i, label: '"the best"' },

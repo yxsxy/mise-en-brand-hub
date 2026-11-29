@@ -5,7 +5,7 @@
 //   - limits: numbers from the component descriptions.
 //   - assets: Figma node ids of the logo and the object, served by /api/figma/image.
 
-import { latestItems, type Item } from "../db/brand";
+import { latestBrand, latestItems, type Item } from "../db/brand";
 import { currentBrand } from "../current-brand";
 import { DEFAULT_LIMITS, type Background, type Format, type Limits, type StudioContext } from "./spec";
 
@@ -24,8 +24,9 @@ function limitsFrom(items: Item[]): Limits {
   };
 }
 
-export async function studioContext(): Promise<StudioContext | null> {
-  const brand = await currentBrand();
+// brandId: read that brand (agents, MCP). Without it: the current brand of this browser.
+export async function studioContext(brandId?: string): Promise<StudioContext | null> {
+  const brand = brandId ? await latestBrand(brandId) : await currentBrand();
   if (!brand) return null;
   const items = await latestItems(brand.brand_id);
 

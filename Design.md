@@ -60,6 +60,10 @@ The Hub turns a brand into a living system. People shape it, and agents use it. 
 | Speaker photo edit (Gemini: white background, black and white; never stored) | `app/api/templates/photo/route.ts` | Done |
 | Speaker photo cut-out (browser canvas, no package) | `lib/templates/photo.ts` | Done |
 | Without / With test (5 plain Gemini posts vs 5 Hub posts, same 9 checks, saved to `compare_runs`) | `app/api/quality/compare/route.ts`, `components/quality/compare.tsx` | Done |
+| Brand doors: rules.json, agents.md, llms.txt, task context, check_output (shared) | `lib/doors/pack.ts` | Done |
+| Brand files for agents | `app/api/doors/[file]/route.ts` | Done |
+| MCP server (get_brand_context, check_output; read only, no SDK) | `app/api/mcp/route.ts` | Done |
+| Agents screen ("Use this brand in any agent") | `app/(hub)/agents/page.tsx`, `components/agents/agents-screen.tsx` | Done |
 | Model review against 10/10 examples | Not built | Stretch, cut |
 
 ## Data rule
