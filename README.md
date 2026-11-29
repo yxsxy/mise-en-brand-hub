@@ -59,7 +59,9 @@ Also used: **Figma REST API** (the brand source of truth) and **Vercel** (hostin
 
 ### Aikido scan
 
-_[scan result and screenshot added after 12:30 on Sunday]_
+Aikido scan of `main` on Sunday 29 November 2026: **0 open issues**. `npm audit` on the runtime packages also reports 0 vulnerabilities.
+
+![Aikido: mise-en-brand-hub, 0 issues on main](docs/aikido.png)
 
 ## Stack
 
