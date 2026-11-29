@@ -109,6 +109,10 @@ export function schemaStatements(db: string): { name: string; sql: string }[] {
 ) ENGINE = MergeTree ORDER BY (feature, created_at)`,
     },
     {
+      name: "compare_runs",
+      sql: compareRunsSql(db),
+    },
+    {
       name: "cache",
       sql: `CREATE TABLE IF NOT EXISTS ${db}.cache (
   cache_key    String,                   -- for example "figma:<file_key>" or "tavily:<url>"
@@ -117,4 +121,23 @@ export function schemaStatements(db: string): { name: string; sql: string }[] {
 ) ENGINE = MergeTree ORDER BY (cache_key, created_at)`,
     },
   ];
+}
+
+// "Without / With" test on the Quality page: one row per post. side = without | with.
+// Kept apart from check_runs, so the test does not change the normal quality numbers.
+export function compareRunsSql(db: string) {
+  return `CREATE TABLE IF NOT EXISTS ${db}.compare_runs (
+  compare_id   String,
+  brand_id     String,
+  request      String,
+  side         LowCardinality(String),
+  idx          UInt8,
+  slots        String,
+  checks       String,
+  passed       UInt8,
+  total        UInt8,
+  score        UInt8,
+  error        String,
+  created_at   DateTime64(3, 'UTC') DEFAULT now64(3)
+) ENGINE = MergeTree ORDER BY (brand_id, created_at)`;
 }

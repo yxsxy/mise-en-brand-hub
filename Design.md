@@ -58,6 +58,7 @@ The Hub turns a brand into a living system. People shape it, and agents use it. 
 | Templates screen | `components/templates/templates-screen.tsx` | Done |
 | T3 Event speaker (uploads only; Gemini edits the photo, the browser cuts it out) | done | Stretch |
 | Model review against 10/10 examples | to do | Stretch |
+| Quality: "Without / With" test (5 plain Gemini posts vs 5 Hub posts, same 9 checks, saved to compare_runs) | done | Wow |
 
 ## Data rule
 
