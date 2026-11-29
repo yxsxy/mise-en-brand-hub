@@ -159,29 +159,23 @@ const SpeakerArt = forwardRef<HTMLDivElement, Props>(function SpeakerArt({ field
           overflow: "hidden",
           display: "flex",
           alignItems: "flex-end",
-          justifyContent: two ? "space-around" : "flex-end",
-          paddingRight: two ? 0 : 60,
+          justifyContent: two ? "stretch" : "flex-end",
         }}
       >
         {speakers.map((s, i) =>
           photos[i] ? (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img
-              key={i}
-              src={photos[i]}
-              alt={s.name}
-              style={{
-                height: two ? 640 : 780,
-                width: "auto",
-                maxWidth: two ? "50%" : 720,
-                objectFit: "contain",
-                objectPosition: "bottom",
-                filter: "grayscale(1) contrast(1.06)",
-                display: "block",
-              }}
-            />
+            two ? (
+              // Two speakers: each fills half the block, so cut shoulders meet the edges.
+              <div key={i} style={{ flex: "0 0 50%", height: 660, overflow: "hidden" }}>
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={photos[i]} alt={s.name} style={{ width: "100%", height: "100%", objectFit: "cover", objectPosition: "center top", filter: "grayscale(1) contrast(1.06)", display: "block" }} />
+              </div>
+            ) : (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img key={i} src={photos[i]} alt={s.name} style={{ height: 780, width: "auto", maxWidth: 720, objectFit: "contain", objectPosition: "bottom right", filter: "grayscale(1) contrast(1.06)", display: "block" }} />
+            )
           ) : (
-            <div key={i} style={{ width: two ? 400 : 480, height: 420, marginBottom: 40, border: "4px dashed rgba(255,255,255,.75)", display: "grid", placeItems: "center", font: `500 28px ${FONT}`, color: "#fff" }}>
+            <div key={i} style={{ width: two ? 400 : 480, height: 420, margin: "0 auto 40px", border: "4px dashed rgba(255,255,255,.75)", display: "grid", placeItems: "center", font: `500 28px ${FONT}`, color: "#fff" }}>
               Upload a photo
             </div>
           ),

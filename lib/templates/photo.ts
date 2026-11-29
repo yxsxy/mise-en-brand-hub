@@ -1,9 +1,10 @@
 // Feature: speaker photo helpers (browser only, plain canvas, no npm package).
 // 1. shrinkPhoto: make the upload small (max 1024 px, JPEG) before it goes to Gemini.
 // 2. cutOut: Gemini returns the person on plain white. This turns the white that touches the
-//    edges transparent (flood fill), softens the edge, makes it grey and trims it. If the
-//    person still touches the left or right edge (cropped shoulders), that side fades out,
-//    so the portrait never ends in a hard vertical line.
+//    edges transparent (flood fill), softens the edge, makes it grey and trims it.
+// 2b. fadeLeft: for a single speaker, the left shoulder sits inside the block. If the frame
+//    cut it, it fades out smoothly. (Two speakers fill half the block each, so their cut
+//    shoulders meet the block edges and each other, like the reference flyers.)
 // 3. greyOnly: the fallback when the Gemini edit fails. Black and white, no cut-out.
 // Photos stay in the browser. They are never saved to ClickHouse or the repo.
 
@@ -93,31 +94,31 @@ export async function cutOut(dataUrl: string): Promise<string> {
   out.height = maxY - minY + 1;
   const octx = out.getContext("2d")!;
   octx.drawImage(c, minX, minY, out.width, out.height, 0, 0, out.width, out.height);
-  fadeCutSides(octx, out.width, out.height);
   return out.toDataURL("image/png");
 }
 
-// Fade a side that the person touches over many rows: that side was cropped by the frame.
-function fadeCutSides(ctx: CanvasRenderingContext2D, w: number, h: number) {
+export async function fadeLeft(dataUrl: string): Promise<string> {
+  const img = await loadImage(dataUrl);
+  const w = img.width;
+  const h = img.height;
+  const c = document.createElement("canvas");
+  c.width = w;
+  c.height = h;
+  const ctx = c.getContext("2d")!;
+  ctx.drawImage(img, 0, 0);
   const data = ctx.getImageData(0, 0, w, h);
   const px = data.data;
-  const touches = (x: number) => {
-    let n = 0;
-    for (let y = 0; y < h; y++) if (px[(y * w + x) * 4 + 3] > 200) n++;
-    return n > h * 0.08;
-  };
-  const left = touches(0);
-  const right = touches(w - 1);
-  if (!left && !right) return;
-  const f = Math.max(1, Math.round(w * 0.16));
-  for (let y = 0; y < h; y++) {
-    for (let x = 0; x < f; x++) {
-      const k = (x / f) ** 1.4;
-      if (left) px[(y * w + x) * 4 + 3] *= k;
-      if (right) px[(y * w + (w - 1 - x)) * 4 + 3] *= k;
-    }
+  let n = 0;
+  for (let y = 0; y < h; y++) if (px[y * w * 4 + 3] > 200) n++;
+  if (n < h * 0.08) return dataUrl; // The left shoulder is not cut.
+  const f = Math.round(w * 0.22);
+  for (let x = 0; x < f; x++) {
+    const t = x / f;
+    const k = t * t * (3 - 2 * t); // smoothstep: no visible band
+    for (let y = 0; y < h; y++) px[(y * w + x) * 4 + 3] *= k;
   }
   ctx.putImageData(data, 0, 0);
+  return c.toDataURL("image/png");
 }
 
 export async function greyOnly(dataUrl: string): Promise<string> {

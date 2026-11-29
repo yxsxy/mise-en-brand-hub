@@ -13,9 +13,9 @@ import { PageHeader } from "../page-header";
 import { TemplateArt } from "./template-art";
 import { LIMITS, MAX_SPEAKERS, TEMPLATES, type Fields, type TemplateContext, type TemplateId } from "@/lib/templates/spec";
 import { runTemplateChecks, scoreOf, type ImageReview } from "@/lib/templates/checks";
-import { cutOut, greyOnly, shrinkPhoto } from "@/lib/templates/photo";
+import { cutOut, fadeLeft, greyOnly, shrinkPhoto } from "@/lib/templates/photo";
 
-type Photo = { raw?: string; art?: string; cutout: boolean; busy: boolean; error?: string };
+type Photo = { raw?: string; art?: string; soft?: string; cutout: boolean; busy: boolean; error?: string };
 
 async function post(url: string, body: unknown) {
   const res = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
@@ -117,11 +117,12 @@ export function TemplatesScreen() {
   // Gemini edits the upload (white background, black and white). The browser cuts it out.
   // If the edit fails, the photo is still made black and white, but the style check fails.
   async function processPhoto(i: number, raw: string) {
-    setPhoto(i, { raw, busy: true, error: undefined, art: undefined, cutout: false });
+    setPhoto(i, { raw, busy: true, error: undefined, art: undefined, soft: undefined, cutout: false });
     try {
       const res = await post("/api/templates/photo", { dataUrl: raw });
       const art = await cutOut(res.image);
-      setPhoto(i, { art, cutout: true, busy: false });
+      const soft = await fadeLeft(art).catch(() => art);
+      setPhoto(i, { art, soft, cutout: true, busy: false });
       say("Photo ready: background removed, black and white.");
     } catch (e) {
       const msg = e instanceof Error ? e.message : String(e);
@@ -318,7 +319,7 @@ export function TemplatesScreen() {
 
             <div className="min-w-0 flex-1">
               <Scaled w={spec.size[0]} h={spec.size[1]}>
-                <TemplateArt template={tpl} fields={fields} image={image[tpl]} logo={ctx.logo} ink={ctx.ink} brandName={ctx.brandName} paper={ctx.paper} accent={ctx.accent} photos={photos.map((p) => p.art)} />
+                <TemplateArt template={tpl} fields={fields} image={image[tpl]} logo={ctx.logo} ink={ctx.ink} brandName={ctx.brandName} paper={ctx.paper} accent={ctx.accent} photos={photos.map((p) => (speakers.length > 1 ? p.art : (p.soft ?? p.art)))} />
               </Scaled>
               {!image[tpl] && tpl !== "t3" && <p className="mt-2 text-center text-[12.5px] text-faint">The image appears after "Make image".</p>}
               <div className="mt-4 rounded-xl border border-line">
@@ -350,7 +351,7 @@ export function TemplatesScreen() {
       </section>
 
       <div aria-hidden="true" style={{ position: "fixed", left: -20000, top: 0, pointerEvents: "none" }}>
-        <TemplateArt ref={exportRef} template={tpl} fields={fields} image={image[tpl]} logo={ctx.logo} ink={ctx.ink} brandName={ctx.brandName} paper={ctx.paper} accent={ctx.accent} photos={photos.map((p) => p.art)} />
+        <TemplateArt ref={exportRef} template={tpl} fields={fields} image={image[tpl]} logo={ctx.logo} ink={ctx.ink} brandName={ctx.brandName} paper={ctx.paper} accent={ctx.accent} photos={photos.map((p) => (speakers.length > 1 ? p.art : (p.soft ?? p.art)))} />
       </div>
       {toast && (
         <div role="status" className="fixed bottom-5 left-1/2 z-50 -translate-x-1/2 rounded-xl bg-ink px-4 py-2.5 text-white shadow-lg">
