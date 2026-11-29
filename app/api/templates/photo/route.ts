@@ -18,7 +18,7 @@ export async function POST(req: Request) {
     const { dataUrl } = (await req.json()) as { dataUrl?: string };
     if (!dataUrl || !/^data:image\/(png|jpeg|webp);base64,/.test(dataUrl)) return json({ ok: false, error: "Upload a PNG, JPG or WebP photo." }, 400);
     if (dataUrl.length > MAX_DATA_URL) return json({ ok: false, error: "The photo is too large." }, 413);
-    const out = await generateImage({ feature: "template_t3_photo", prompt: PHOTO_EDIT_PROMPT, image: dataUrl });
+    const out = await generateImage({ feature: "template_t3_photo", prompt: PHOTO_EDIT_PROMPT, image: dataUrl, aspectRatio: "4:5" });
     return json({ ok: true, image: out.dataUrl, model: out.model });
   } catch (err) {
     return fail(err);

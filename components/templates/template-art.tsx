@@ -123,27 +123,44 @@ const SpeakerArt = forwardRef<HTMLDivElement, Props>(function SpeakerArt({ field
       </div>
 
       <div style={{ position: "absolute", left: 48, right: 48, bottom: 48, height: 500, borderRadius: 36, background: `linear-gradient(160deg, ${tint(accent, 0.62)} 0%, ${accent} 75%)` }} />
+      {/* Portraits stand on the block. Same height for each speaker, the heads rise above the
+          block, and two speakers overlap a little, like people standing together. */}
       <div
         style={{
           position: "absolute",
           left: 48,
           right: 48,
           bottom: 48,
-          height: 640,
+          height: 700,
           borderRadius: "0 0 36px 36px",
           overflow: "hidden",
           display: "flex",
           alignItems: "flex-end",
           justifyContent: "center",
-          gap: two ? 8 : 0,
         }}
       >
         {speakers.map((s, i) =>
           photos[i] ? (
             // eslint-disable-next-line @next/next/no-img-element
-            <img key={i} src={photos[i]} alt={s.name} style={{ height: two ? 600 : 640, maxWidth: two ? 480 : 760, width: "auto", objectFit: "contain", objectPosition: "bottom", filter: "grayscale(1) contrast(1.06)", display: "block" }} />
+            <img
+              key={i}
+              src={photos[i]}
+              alt={s.name}
+              style={{
+                height: two ? 620 : 660,
+                width: "auto",
+                maxWidth: two ? 560 : 820,
+                objectFit: "contain",
+                objectPosition: "bottom",
+                filter: "grayscale(1) contrast(1.06)",
+                display: "block",
+                marginLeft: two && i > 0 ? -72 : 0,
+                position: "relative",
+                zIndex: speakers.length - i,
+              }}
+            />
           ) : (
-            <div key={i} style={{ width: two ? 380 : 460, height: 460, marginBottom: 40, borderRadius: 32, border: "4px dashed rgba(255,255,255,.7)", display: "grid", placeItems: "center", font: `500 28px ${FONT}`, color: "#fff" }}>
+            <div key={i} style={{ width: two ? 380 : 460, height: 460, margin: "0 12px 40px", borderRadius: 32, border: "4px dashed rgba(255,255,255,.7)", display: "grid", placeItems: "center", font: `500 28px ${FONT}`, color: "#fff" }}>
               Upload a photo
             </div>
           ),

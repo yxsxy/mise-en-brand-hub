@@ -1,7 +1,9 @@
 // Feature: speaker photo helpers (browser only, plain canvas, no npm package).
 // 1. shrinkPhoto: make the upload small (max 1024 px, JPEG) before it goes to Gemini.
 // 2. cutOut: Gemini returns the person on plain white. This turns the white that touches the
-//    edges transparent (flood fill), softens the edge, makes it grey and trims it.
+//    edges transparent (flood fill), softens the edge, makes it grey and trims it. If the
+//    person still touches the left or right edge (cropped shoulders), that side fades out,
+//    so the portrait never ends in a hard vertical line.
 // 3. greyOnly: the fallback when the Gemini edit fails. Black and white, no cut-out.
 // Photos stay in the browser. They are never saved to ClickHouse or the repo.
 
@@ -89,8 +91,33 @@ export async function cutOut(dataUrl: string): Promise<string> {
   const out = document.createElement("canvas");
   out.width = maxX - minX + 1;
   out.height = maxY - minY + 1;
-  out.getContext("2d")!.drawImage(c, minX, minY, out.width, out.height, 0, 0, out.width, out.height);
+  const octx = out.getContext("2d")!;
+  octx.drawImage(c, minX, minY, out.width, out.height, 0, 0, out.width, out.height);
+  fadeCutSides(octx, out.width, out.height);
   return out.toDataURL("image/png");
+}
+
+// Fade a side that the person touches over many rows: that side was cropped by the frame.
+function fadeCutSides(ctx: CanvasRenderingContext2D, w: number, h: number) {
+  const data = ctx.getImageData(0, 0, w, h);
+  const px = data.data;
+  const touches = (x: number) => {
+    let n = 0;
+    for (let y = 0; y < h; y++) if (px[(y * w + x) * 4 + 3] > 200) n++;
+    return n > h * 0.08;
+  };
+  const left = touches(0);
+  const right = touches(w - 1);
+  if (!left && !right) return;
+  const f = Math.max(1, Math.round(w * 0.16));
+  for (let y = 0; y < h; y++) {
+    for (let x = 0; x < f; x++) {
+      const k = (x / f) ** 1.4;
+      if (left) px[(y * w + x) * 4 + 3] *= k;
+      if (right) px[(y * w + (w - 1 - x)) * 4 + 3] *= k;
+    }
+  }
+  ctx.putImageData(data, 0, 0);
 }
 
 export async function greyOnly(dataUrl: string): Promise<string> {
