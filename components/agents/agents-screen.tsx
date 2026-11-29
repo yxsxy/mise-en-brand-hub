@@ -88,9 +88,10 @@ export function AgentsScreen() {
                   {copied === "mcp" ? "Copied" : "Copy URL"}
                 </button>
               </div>
-              <div className="mt-3 grid gap-2 sm:grid-cols-2">
+              <div className="mt-3 grid gap-2 sm:grid-cols-3">
                 <Tool name="get_brand_context(task)" what="Gives the agent only the rules its task needs." />
                 <Tool name="check_output(post)" what="Runs the Studio checks on the agent's post." />
+                <Tool name="report_gap(request)" what="Files a format with no template in the Gap inbox." />
               </div>
             </div>
 
