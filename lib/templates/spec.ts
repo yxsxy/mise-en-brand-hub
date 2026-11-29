@@ -49,7 +49,7 @@ export const PHOTO_EDIT_PROMPT =
   "Edit this photo. Keep the person exactly as they are: the same face, features, expression, hair, clothes and pose. " +
   "Remove the background completely and replace it with plain pure white (#FFFFFF). " +
   "Convert the person to black and white with natural contrast. " +
-  "Frame the head and upper chest, centred, with both shoulders fully inside the image and plain white space on the left, right and above the head. " +
+  "Frame the head and shoulders, centred, with the face large in the frame, with both shoulders fully inside the image and plain white space on the left, right and above the head. " +
   "Do not add, remove or change anything else. No text.";
 
 export type TemplateContext = {
