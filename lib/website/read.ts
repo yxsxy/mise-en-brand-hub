@@ -198,8 +198,12 @@ Fill the JSON fields like this:
   });
   (d.fonts ?? []).slice(0, 3).forEach((f) => add("typography", f.role ? `${f.role[0].toUpperCase()}${f.role.slice(1)}` : f.family, f.family, { origin: "css" }));
   const fonts = new Set((d.fonts ?? []).map((f) => f.family));
-  if ((site?.css.fonts ?? []).slice(0, 3).filter((f) => !fonts.has(f.family)).length && (d.fonts ?? []).length > 1) {
-    items[items.length - 1].need = "The site uses more than one heading font. Which one is the decision?";
+  // Fonts in the CSS that the draft did not pick: ask on the Headings row, not the last row.
+  const extra = (site?.css.fonts ?? []).slice(0, 3).map((f) => f.family).filter((f) => !fonts.has(f));
+  if (extra.length) {
+    const typo = items.filter((i) => i.category === "typography");
+    const heading = typo.find((i) => /head/i.test(i.name)) ?? typo[0];
+    if (heading) heading.need = `The site also uses ${extra.join(" and ")}. Is ${heading.value} the heading font?`;
   }
   const logoUrl = site?.logos[0] ?? "";
   add("logo", "Logo", logoUrl ? "Found in the page header" : "Not found", {

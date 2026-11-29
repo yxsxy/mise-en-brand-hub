@@ -1,5 +1,6 @@
 // Feature: ClickHouse tables.
 import { gapsSql } from "./gaps";
+import { agentCallsSql } from "./agent-calls";
 // The data model fits a 2-person startup and a large company: one brand has many
 // items, and every item keeps its full history.
 //
@@ -116,6 +117,10 @@ export function schemaStatements(db: string): { name: string; sql: string }[] {
     {
       name: "gaps",
       sql: gapsSql(db),
+    },
+    {
+      name: "agent_calls",
+      sql: agentCallsSql(db),
     },
     {
       name: "cache",

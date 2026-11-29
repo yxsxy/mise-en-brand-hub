@@ -7,6 +7,7 @@ import { Icon } from "../icons";
 import { PageHeader } from "../page-header";
 
 type Ctx = { brandId: string; brandName: string; approved: boolean };
+type Call = { call_id: string; tool: string; input: string; result: string; passed: number; created_at: string };
 
 export function AgentsScreen() {
   const [ctx, setCtx] = useState<Ctx | null>(null);
@@ -14,6 +15,7 @@ export function AgentsScreen() {
   const [preview, setPreview] = useState("");
   const [copied, setCopied] = useState("");
   const [error, setError] = useState("");
+  const [calls, setCalls] = useState<Call[]>([]);
 
   useEffect(() => {
     setOrigin(window.location.origin);
@@ -27,6 +29,18 @@ export function AgentsScreen() {
       .then(setPreview)
       .catch((e) => setError(String(e.message ?? e)));
   }, []);
+
+  useEffect(() => {
+    if (!ctx) return;
+    const load = () =>
+      fetch(`/api/agents/log?brand=${ctx.brandId}`, { cache: "no-store" })
+        .then((r) => r.json())
+        .then((j) => j.ok && setCalls(j.calls))
+        .catch(() => {});
+    load();
+    const t = setInterval(() => document.visibilityState === "visible" && load(), 4000);
+    return () => clearInterval(t);
+  }, [ctx]);
 
   const q = ctx ? `?brand=${ctx.brandId}` : "";
   const mcp = `${origin}/api/mcp${q}`;
@@ -78,6 +92,33 @@ export function AgentsScreen() {
                 <Tool name="get_brand_context(task)" what="Gives the agent only the rules its task needs." />
                 <Tool name="check_output(post)" what="Runs the Studio checks on the agent's post." />
               </div>
+            </div>
+
+            <div className="rounded-xl border border-line bg-pane">
+              <div className="flex items-center gap-2 border-b border-line-2 px-4 py-3 sm:px-5">
+                <span className="relative flex size-2">
+                  <span className="absolute inline-flex size-full animate-ping rounded-full bg-ok opacity-60" />
+                  <span className="relative inline-flex size-2 rounded-full bg-ok" />
+                </span>
+                <p className="font-medium">Agent log</p>
+                <span className="text-[12.5px] text-mute">Live · every MCP call</span>
+              </div>
+              {calls.length === 0 ? (
+                <p className="px-4 py-4 text-[13px] text-mute sm:px-5">No agent calls yet. Connect the MCP URL in Claude and ask for a post.</p>
+              ) : (
+                calls.map((c) => (
+                  <div key={c.call_id} className="fade-in flex items-start gap-3 border-b border-line-2 px-4 py-2.5 last:border-0 sm:px-5">
+                    <span className={`mt-1 size-2 shrink-0 rounded-full ${Number(c.passed) ? "bg-ok" : "bg-bad"}`} />
+                    <div className="min-w-0 flex-1">
+                      <p className="text-[13px]">
+                        <span className="font-mono font-medium">{c.tool}</span> <span className="text-mute">· {c.result}</span>
+                      </p>
+                      <p className="truncate font-mono text-[11.5px] text-faint">{c.input}</p>
+                    </div>
+                    <span className="shrink-0 font-mono text-[11.5px] text-faint">{new Date(c.created_at.replace(" ", "T") + "Z").toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" })}</span>
+                  </div>
+                ))
+              )}
             </div>
 
             <div className="rounded-xl border border-line bg-pane">

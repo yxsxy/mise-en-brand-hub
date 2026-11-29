@@ -137,6 +137,8 @@ All routes are in `app/api`. Each file starts with a comment that explains the f
 | `GET, POST /api/quality/compare` | The Without / With test: 5 plain Gemini posts and 5 Hub posts, the same 9 checks. |
 | `GET /api/doors/{rules.json, agents.md, llms.txt}` | Brand files for agents, made live from the approved brand. |
 | `POST /api/mcp` | MCP server with `get_brand_context(task)`, `check_output(post)` and `report_gap(request)`. |
+| `GET /api/agents/log` | The latest MCP tool calls for a brand (the live agent log on the Agents page). |
+| `POST /api/wake` | Wakes the ClickHouse database before a demo. |
 | `GET, POST /api/gaps` | The Gap inbox: list gaps, file a gap with a text draft, mark a gap done. |
 
 ## Data
@@ -153,6 +155,7 @@ ClickHouse, database `mise`. Rule: never update a row. Every change is a new row
 | `model_calls` | Every Gemini call: model, prompt, settings, text output, time. Never image data. |
 | `compare_runs` | The Without / With test runs. |
 | `gaps` | Requests for formats with no template (Gap inbox). |
+| `agent_calls` | Every MCP tool call from an outside agent. |
 | `cache` | Cached reads (Figma, Tavily) as a fallback. |
 
 ## Guardrails

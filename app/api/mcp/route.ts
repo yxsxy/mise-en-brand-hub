@@ -6,6 +6,7 @@
 //   report_gap(request)      a format with no template: files it in the Gap inbox
 // It never changes the brand rules. report_gap only adds a request for a designer. Default brand: getsoorted.
 import { checkOutput, draftGap, getBrandContext, loadPack } from "@/lib/doors/pack";
+import { logAgentCall } from "@/lib/db/agent-calls";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -85,17 +86,21 @@ async function handle(msg: Rpc, brand: string | undefined) {
       const args = (msg.params?.arguments ?? {}) as Record<string, string>;
       const pack = await loadPack(brand);
       if (!pack) return ok(msg.id, { content: [{ type: "text", text: "Brand not found." }], isError: true });
+      const log = (result: string, passed: boolean) => logAgentCall({ brand_id: pack.brandId, tool: name, input: JSON.stringify(args), result, passed: passed ? 1 : 0 });
       if (name === "get_brand_context") {
         const data = getBrandContext(pack, String(args.task ?? ""));
+        await log(`Sent ${Object.keys(data).filter((k) => k !== "task").join(", ")}`, true);
         return ok(msg.id, { content: [{ type: "text", text: JSON.stringify(data, null, 2) }], structuredContent: data });
       }
       if (name === "check_output") {
         const data = checkOutput(pack, args);
         const summary = data.pass ? "All checks pass." : `Failed: ${data.checks.filter((c) => !c.pass).map((c) => `${c.name} (${c.detail})`).join("; ")}`;
+        await log(data.pass ? `All ${data.checks.length} checks pass` : `Failed: ${data.checks.filter((c) => !c.pass).map((c) => c.name).join(", ")}`, data.pass);
         return ok(msg.id, { content: [{ type: "text", text: `${summary}\n\n${JSON.stringify(data, null, 2)}` }], structuredContent: data });
       }
       if (name === "report_gap") {
         const gap = await draftGap(pack, String(args.request ?? "").trim() || "Unknown request", "agent", args.draft, args.format);
+        await log(`Filed "${gap.format}" in the Gap inbox`, true);
         return ok(msg.id, { content: [{ type: "text", text: `Filed in the Gap inbox of ${pack.name} as "${gap.format}". A designer will add the template.` }] });
       }
       return err(msg.id, -32602, `Unknown tool: ${name}`);

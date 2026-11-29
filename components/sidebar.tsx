@@ -28,6 +28,20 @@ export function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
   const [recents, setRecents] = useState<RecentItem[]>([]);
   const [openCount, setOpenCount] = useState(0);
   const [brands, setBrands] = useState<{ id: string; name: string; mode: string }[]>([]);
+  // Wake the database before a demo: ClickHouse sleeps after 15 minutes.
+  const [wake, setWake] = useState<"idle" | "busy" | "done" | "error">("idle");
+  const [wakeMs, setWakeMs] = useState(0);
+  async function wakeDb() {
+    setWake("busy");
+    try {
+      const j = await fetch("/api/wake", { method: "POST" }).then((r) => r.json());
+      if (!j.ok) throw new Error(j.error);
+      setWakeMs(j.ms);
+      setWake("done");
+    } catch {
+      setWake("error");
+    }
+  }
   const [current, setCurrent] = useState<string | null>(null);
 
   useEffect(() => {
@@ -138,6 +152,10 @@ export function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
       <button className="mb-0.5 mt-2 flex items-center justify-center gap-2 rounded-xl border border-line bg-pane px-2.5 py-2.5 font-medium text-ai hover:bg-ai-soft">
         <Icon name="sparkle" />
         Ask anything
+      </button>
+      <button onClick={wakeDb} disabled={wake === "busy"} className="flex items-center gap-2.5 rounded-lg px-2 py-1.5 text-left text-sub hover:bg-hover">
+        <Icon name="pulse" />
+        {wake === "busy" ? "Waking the database…" : wake === "done" ? `Database awake · ${(wakeMs / 1000).toFixed(1)} s` : wake === "error" ? "Still waking. Tap again" : "Wake the database"}
       </button>
       <span className="flex cursor-not-allowed items-center gap-2.5 px-2 py-1.5 text-mute" aria-disabled="true">
         <Icon name="invite" />
