@@ -35,7 +35,7 @@ async function logCall(entry: {
         output: entry.output.slice(0, 20_000),
         error: entry.error ?? "",
       },
-    ]);
+    ], 8_000); // Short wait: a sleeping database must not hold up the user action.
   } catch {
     // Logging must never break the user action.
   }

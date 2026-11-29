@@ -43,9 +43,10 @@ export async function writePost(opts: {
   current?: Slots;
   instruction?: string;
   feature?: string;
+  knowledge?: Awaited<ReturnType<typeof brandBrief>>; // pass it in to skip the database read
 }): Promise<{ slots: Slots; checks: Check[]; autoFixed: number; why: string }> {
   const { ctx, format, background } = opts;
-  const brief = await brandBrief(ctx.brandId, format.layout);
+  const brief = opts.knowledge ?? (await brandBrief(ctx.brandId, format.layout));
   const cta = ctx.limits.cta;
   const system = [
     `You write Instagram feed posts (1080x1350) for the brand ${ctx.brandName}.`,

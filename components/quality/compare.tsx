@@ -19,15 +19,31 @@ export function CompareTab() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
 
+  // ClickHouse sleeps after 15 minutes and can take up to 30 s to wake. Loading the last
+  // test wakes it; if that times out, try once more before showing an error.
   useEffect(() => {
-    fetch("/api/quality/compare", { cache: "no-store" })
-      .then((r) => r.json())
-      .then((j) => {
+    let stop = false;
+    const load = async (attempt: number): Promise<void> => {
+      try {
+        const j = await fetch("/api/quality/compare", { cache: "no-store" }).then((r) => r.json());
         if (!j.ok) throw new Error(j.error);
+        if (stop) return;
         setPosts(j.posts.length ? j.posts : null);
         if (j.request) setRequest(j.request);
-      })
-      .catch((e) => setError(String(e.message ?? e)));
+        setError("");
+      } catch (e) {
+        if (stop) return;
+        if (attempt === 0) {
+          setError("Waking the database. One moment…");
+          return load(1);
+        }
+        setError(friendly(e));
+      }
+    };
+    load(0);
+    return () => {
+      stop = true;
+    };
   }, []);
 
   async function run() {
@@ -40,7 +56,7 @@ export function CompareTab() {
       setPosts(j.posts);
       window.dispatchEvent(new Event("hub:refresh"));
     } catch (e) {
-      setError(e instanceof Error ? e.message : String(e));
+      setError(friendly(e));
     } finally {
       setBusy(false);
     }
@@ -63,7 +79,7 @@ export function CompareTab() {
           </button>
         </div>
         {busy && <p className="mt-2 text-[12.5px] text-faint">All 10 run at the same time. This takes 20 to 50 s.</p>}
-        {error && <p className="mt-2 rounded-lg bg-[#fef2f2] px-3 py-2 text-[#dc2626]">{error}</p>}
+        {error && <p className={`mt-2 rounded-lg px-3 py-2 ${/waking|asleep/i.test(error) ? "bg-hover text-sub" : "bg-[#fef2f2] text-[#dc2626]"}`}>{error}</p>}
       </div>
 
       {posts && (
@@ -86,6 +102,11 @@ export function CompareTab() {
       )}
     </div>
   );
+}
+
+function friendly(e: unknown) {
+  const m = e instanceof Error ? e.message : String(e);
+  return /timed out/i.test(m) ? "The database was asleep and is waking up now. Tap Run 5 + 5 again in a few seconds." : m;
 }
 
 function Total({ label, pass, n, tone }: { label: string; pass: number; n: number; tone: "ok" | "bad" }) {

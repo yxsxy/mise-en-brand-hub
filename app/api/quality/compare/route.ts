@@ -8,7 +8,7 @@
 import { chExec, chInsert, chQuery, clickhouseDatabase } from "@/lib/clickhouse";
 import { generateJson } from "@/lib/gemini";
 import { compareRunsSql } from "@/lib/db/schema";
-import { studioContext } from "@/lib/studio/context";
+import { brandBrief, studioContext } from "@/lib/studio/context";
 import { runChecks, scoreOf, type Check } from "@/lib/studio/checks";
 import { writePost } from "@/lib/studio/write";
 import type { ObjectSlots, Slots } from "@/lib/studio/spec";
@@ -61,6 +61,9 @@ export async function POST(req: Request) {
     const format = ctx.formats.find((f) => f.available && f.layout === "layout/object") ?? ctx.formats.find((f) => f.available);
     if (!format) return json({ ok: false, error: "The test needs a format with a 10/10 example in Figma." }, 400);
     const background = "Base" as const;
+    // Read the brand rules once for all 5 Hub posts, and make sure the table exists before
+    // any Gemini call, so a waking database fails fast and costs no model calls.
+    const [knowledge] = await Promise.all([brandBrief(ctx.brandId, format.layout), ensureTable()]);
 
     const toPost = (side: Post["side"], idx: number, r: PromiseSettledResult<Slots>): Post => {
       if (r.status === "rejected") return { side, idx, checks: [], passed: 0, total: 9, score: 0, error: r.reason instanceof Error ? r.reason.message : String(r.reason) };
@@ -70,12 +73,11 @@ export async function POST(req: Request) {
 
     const [a, b] = await Promise.all([
       Promise.allSettled(Array.from({ length: RUNS }, () => without(request))),
-      Promise.allSettled(Array.from({ length: RUNS }, () => writePost({ ctx, format, background, brief: request, feature: "compare_with" }).then((x) => x.slots))),
+      Promise.allSettled(Array.from({ length: RUNS }, () => writePost({ ctx, format, background, brief: request, feature: "compare_with", knowledge }).then((x) => x.slots))),
     ]);
     const posts = [...a.map((r, i) => toPost("without", i, r)), ...b.map((r, i) => toPost("with", i, r))];
 
     const compareId = crypto.randomUUID();
-    await ensureTable();
     await chInsert(
       "compare_runs",
       posts.map((p) => ({
